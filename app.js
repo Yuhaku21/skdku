@@ -173,6 +173,7 @@ let landingReviewCarouselPaused = false;
 let leaderboardRequestPromise = null;
 let scoreProgressRequestId = 0;
 let rankXpRequestId = 0;
+let attendanceRequestId = 0;
 let sessionFinished = false;
 let activeAttemptId = null;
 let pendingXpSubmission = null;
@@ -675,6 +676,7 @@ function showDashboard() {
   syncHeader();
   configureAccountAccess();
   renderHomeSummary();
+  renderDailyAttendance();
   renderHomeLeaderboardRank();
   renderRankXp();
   renderHistory();
@@ -715,6 +717,78 @@ function renderHomeSummary() {
   const totals = getStudyTotals();
   $("home-tryout-count").textContent = String(totals.tryoutQuestions);
   $("home-practice-count").textContent = String(totals.practiceQuestions);
+}
+
+function renderAttendanceSummary(summary) {
+  const weekdays = ["Min", "Sen", "Sel", "Rab", "Kam", "Jum", "Sab"];
+  $("attendance-streak").textContent = String(summary.streak);
+  $("attendance-status").textContent = summary.checkedInToday
+    ? "Kamu sudah absen hari ini. Pertahankan streak-mu!"
+    : "Absen hari ini untuk menjaga konsistensi belajarmu.";
+  $("attendance-week").replaceChildren(...summary.week.map((day) => {
+    const weekday = weekdays[new Date(`${day.date}T00:00:00.000Z`).getUTCDay()];
+    const item = document.createElement("div");
+    item.className = `attendance-day${day.checkedIn ? " is-complete" : ""}${day.isToday ? " is-today" : ""}`;
+    item.setAttribute("role", "listitem");
+    item.setAttribute("aria-label", `${weekday}${day.checkedIn ? ", sudah absen" : ", belum absen"}${day.isToday ? ", hari ini" : ""}`);
+    const label = document.createElement("span");
+    label.textContent = weekday;
+    const mark = document.createElement("span");
+    mark.className = "attendance-day-mark";
+    mark.setAttribute("aria-hidden", "true");
+    mark.textContent = day.checkedIn ? "✓" : "·";
+    item.append(label, mark);
+    return item;
+  }));
+  const button = $("attendance-checkin");
+  button.disabled = summary.checkedInToday;
+  button.textContent = summary.checkedInToday ? "Sudah absen hari ini ✓" : "Absen hari ini →";
+}
+
+async function renderDailyAttendance() {
+  const requestId = ++attendanceRequestId;
+  const email = currentUser();
+  if (!email) return;
+  const button = $("attendance-checkin");
+  button.disabled = true;
+  button.textContent = "Memuat absensi...";
+  $("attendance-status").textContent = "Memuat absensi...";
+  try {
+    const response = await fetch("/api/attendance", { cache: "no-store" });
+    const result = await readApiJson(response);
+    if (!response.ok) throw new Error(result.error || "Absensi gagal dimuat.");
+    if (requestId !== attendanceRequestId || email !== currentUser()) return;
+    renderAttendanceSummary(result);
+  } catch (error) {
+    if (requestId !== attendanceRequestId || email !== currentUser()) return;
+    console.error("Tidak dapat memuat absensi:", error);
+    $("attendance-status").textContent = error.message || "Absensi gagal dimuat. Coba lagi.";
+    button.disabled = false;
+    button.textContent = "Coba lagi →";
+  }
+}
+
+async function submitDailyAttendance() {
+  const email = currentUser();
+  const button = $("attendance-checkin");
+  if (!email || button.disabled) return;
+  const requestId = ++attendanceRequestId;
+  button.disabled = true;
+  button.textContent = "Menyimpan...";
+  $("attendance-status").textContent = "Menyimpan absensi hari ini...";
+  try {
+    const response = await fetch("/api/attendance", { method: "POST" });
+    const result = await readApiJson(response);
+    if (!response.ok) throw new Error(result.error || "Absensi gagal disimpan.");
+    if (requestId !== attendanceRequestId || email !== currentUser()) return;
+    renderAttendanceSummary(result);
+  } catch (error) {
+    if (requestId !== attendanceRequestId || email !== currentUser()) return;
+    console.error("Tidak dapat menyimpan absensi:", error);
+    $("attendance-status").textContent = error.message || "Absensi gagal disimpan. Coba lagi.";
+    button.disabled = false;
+    button.textContent = "Coba lagi →";
+  }
 }
 
 function formatXp(value) {
@@ -2912,6 +2986,7 @@ function initialize() {
   $("tiu-learning-content").addEventListener("click", handleTiuLearningAction);
   $("tiu-learning-back").addEventListener("click", returnToPracticeLevels);
   $("profile-form").addEventListener("submit", updateProfileName);
+  $("attendance-checkin").addEventListener("click", submitDailyAttendance);
   $("profile-photo-button").addEventListener("click", () => $("profile-photo-input").click());
   $("profile-photo-input").addEventListener("change", handleProfilePhotoChange);
   $("profile-logout-button").addEventListener("click", logoutUser);

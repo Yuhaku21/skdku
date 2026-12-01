@@ -8,6 +8,7 @@ const publicConfigHandler = require("./api/public-config");
 const leaderboardHandler = require("./api/leaderboard");
 const tryoutHandler = require("./api/tryout");
 const rankHandler = require("./api/rank");
+const attendanceHandler = require("./api/attendance");
 const ebookHandler = require("./api/ebook");
 const profileHandler = require("./api/profile");
 const questionBankHandler = require("./api/question-bank");
@@ -292,6 +293,18 @@ const server = http.createServer((request, response) => {
       }
       console.error("API rank gagal:", error);
       sendJson(response, 500, { error: "Data rank dan XP tidak dapat dimuat saat ini." });
+    });
+    return;
+  }
+
+  if (pathname === "/api/attendance") {
+    attendanceHandler(request, response).catch((error) => {
+      if (error.statusCode && error.statusCode < 600) {
+        sendJson(response, error.statusCode, { error: error.message });
+        return;
+      }
+      console.error("API absensi gagal:", error);
+      sendJson(response, 500, { error: "Data absensi tidak dapat diproses saat ini." });
     });
     return;
   }
