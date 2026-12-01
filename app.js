@@ -2148,48 +2148,6 @@ function takeRotatingQuestions(questionPool, questionCount, rotation, rotationKe
   return selectedIds.map((id) => questionById.get(id));
 }
 
-function takePreferredQuestions(questionPool, questionCount, rotation, rotationKey, difficultyName, excludedIds = new Set()) {
-  if (!difficultyName) {
-    return takeRotatingQuestions(questionPool, questionCount, rotation, rotationKey, excludedIds);
-  }
-
-  const questionIds = new Set(excludedIds);
-  const selectedQuestions = [];
-  const mix = QUESTION_DIFFICULTY_MIX[difficultyName];
-  Object.entries(mix).forEach(([level, count]) => {
-    const selected = takeRotatingQuestions(
-      questionPool.filter((question) => question.difficulty === level),
-      count,
-      rotation,
-      `${rotationKey}:${level}`,
-      questionIds
-    );
-    selected.forEach((question) => questionIds.add(question.id));
-    selectedQuestions.push(...selected);
-  });
-
-  let remainingCount = questionCount - selectedQuestions.length;
-  const fallbackLevels = {
-    mudah: ["menengah", "sulit"],
-    menengah: ["mudah", "sulit"],
-    sulit: ["menengah", "mudah"]
-  }[difficultyName];
-  fallbackLevels.forEach((level) => {
-    if (!remainingCount) return;
-    const selected = takeRotatingQuestions(
-      questionPool.filter((question) => question.difficulty === level),
-      remainingCount,
-      rotation,
-      `${rotationKey}:${level}`,
-      questionIds
-    );
-    selected.forEach((question) => questionIds.add(question.id));
-    selectedQuestions.push(...selected);
-    remainingCount -= selected.length;
-  });
-  return shuffleItems(selectedQuestions);
-}
-
 async function loadSeenQuestionIds(test) {
   const response = await fetch("/api/tryout", {
     method: "POST",
@@ -2210,23 +2168,47 @@ async function loadSeenQuestionIds(test) {
 }
 
 function takeUnseenFirst(questionPool, questionCount, rotation, rotationKey, seenIds, difficultyName = null) {
+  if (difficultyName) {
+    const selectedQuestions = [];
+    const selectedIds = new Set();
+    Object.entries(QUESTION_DIFFICULTY_MIX[difficultyName]).forEach(([level, count]) => {
+      const questionsForLevel = questionPool.filter((question) => question.difficulty === level);
+      const fresh = takeRotatingQuestions(
+        questionsForLevel.filter((question) => !seenIds.has(question.id)),
+        count,
+        rotation,
+        `${rotationKey}:${level}`,
+        selectedIds
+      );
+      fresh.forEach((question) => selectedIds.add(question.id));
+      const repeated = takeRotatingQuestions(
+        questionsForLevel.filter((question) => seenIds.has(question.id)),
+        count - fresh.length,
+        rotation,
+        `${rotationKey}:${level}:seen`,
+        selectedIds
+      );
+      repeated.forEach((question) => selectedIds.add(question.id));
+      selectedQuestions.push(...fresh, ...repeated);
+    });
+    return shuffleItems(selectedQuestions);
+  }
+
   const freshQuestions = questionPool.filter((question) => !seenIds.has(question.id));
-  const selected = takePreferredQuestions(
+  const selected = takeRotatingQuestions(
     freshQuestions,
     questionCount,
     rotation,
-    rotationKey,
-    difficultyName
+    rotationKey
   );
   if (selected.length >= questionCount) return selected;
 
   const selectedIds = new Set(selected.map((question) => question.id));
-  const repeatedQuestions = takePreferredQuestions(
+  const repeatedQuestions = takeRotatingQuestions(
     questionPool.filter((question) => seenIds.has(question.id)),
     questionCount - selected.length,
     rotation,
     `${rotationKey}:seen`,
-    difficultyName,
     selectedIds
   );
   return shuffleItems(selected.concat(repeatedQuestions));

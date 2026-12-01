@@ -135,8 +135,25 @@ function callHandler(handler, method, body) {
   }));
 }
 
-function questionRefs(count = 10) {
-  return tiuQuestions.slice(0, count).map((question) => ({ id: question.id, test: "TIU" }));
+function questionsForDifficulty(difficulty) {
+  const mix = {
+    mudah: { mudah: 8, menengah: 2 },
+    menengah: { mudah: 6, menengah: 18, sulit: 6 },
+    sulit: { mudah: 5, menengah: 15, sulit: 30 }
+  }[difficulty];
+  return Object.entries(mix).flatMap(([level, count]) => tiuQuestions
+    .filter((question) => question.difficulty === level)
+    .slice(0, count));
+}
+
+function questionRefs() {
+  return questionsForDifficulty("mudah")
+    .map((question) => ({ id: question.id, test: "TIU" }));
+}
+
+function questionRefsForDifficulty(difficulty) {
+  return questionsForDifficulty(difficulty)
+    .map((question) => ({ id: question.id, test: "TIU" }));
 }
 
 function catQuestionRefs() {
@@ -149,7 +166,7 @@ function catQuestionRefs() {
   ];
 }
 
-function answerSet(correctCount, questions = tiuQuestions.slice(0, 10)) {
+function answerSet(correctCount, questions = questionsForDifficulty("mudah")) {
   return questions.map((question, index) =>
     index < correctCount ? question.answer : question.answer === 0 ? 1 : 0);
 }
@@ -268,11 +285,11 @@ test("a CAT result normalized to 69 earns 10 XP", async () => {
   });
 });
 
-test("the server requires and verifies the selected question difficulty", async () => {
+test("the server requires and verifies the selected question difficulty mix", async () => {
   const missingDifficulty = await callHandler(tryoutHandler, "POST", {
     action: "start",
     test: "TIU",
-    questions: questionRefs()
+    questions: questionRefsForDifficulty("mudah")
   });
   assert.equal(missingDifficulty.status, 400);
 
@@ -280,18 +297,18 @@ test("the server requires and verifies the selected question difficulty", async 
     action: "start",
     test: "TIU",
     difficulty: "sulit",
-    questions: questionRefs()
+    questions: questionRefsForDifficulty("mudah")
   });
   assert.equal(mismatchedDifficulty.status, 400);
 
   const matchingDifficulty = await callHandler(tryoutHandler, "POST", {
     action: "start",
     test: "TIU",
-    difficulty: "mudah",
-    questions: questionRefs()
+    difficulty: "menengah",
+    questions: questionRefsForDifficulty("menengah")
   });
   assert.equal(matchingDifficulty.status, 200);
-  assert.equal(matchingDifficulty.body.difficulty, "mudah");
+  assert.equal(matchingDifficulty.body.difficulty, "menengah");
 });
 
 test("server issues results, ignores client score fields, and awards a result only once", async () => {

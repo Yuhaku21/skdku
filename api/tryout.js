@@ -15,6 +15,11 @@ const SEEN_QUESTIONS_PREFIX = "ruangskd:tryouts:seen:";
 const ATTEMPT_TTL_SECONDS = 3 * 60 * 60;
 const MAX_BODY_BYTES = 8192;
 const QUESTION_DIFFICULTY_LEVELS = ["mudah", "menengah", "sulit"];
+const QUESTION_DIFFICULTY_MIX = {
+  mudah: { mudah: 8, menengah: 2 },
+  menengah: { mudah: 6, menengah: 18, sulit: 6 },
+  sulit: { mudah: 5, menengah: 15, sulit: 30 }
+};
 const CAT_COUNTS = { TWK: 30, TIU: 35, TKP: 45 };
 const CAT_TOTAL_COUNT = Object.values(CAT_COUNTS).reduce((total, count) => total + count, 0);
 const SAVE_RESULT_AND_XP_SCRIPT = [
@@ -105,6 +110,7 @@ async function buildAttemptQuestions(test, submittedQuestions, difficulty = null
   }
   const seen = new Set();
   const counts = { TWK: 0, TIU: 0, TKP: 0 };
+  const difficultyCounts = { mudah: 0, menengah: 0, sulit: 0 };
   const references = submittedQuestions.map((reference) => {
     if (!isRecord(reference) || typeof reference.id !== "string" || !reference.id
       || !["TIU", "TKP", "TWK"].includes(reference.test)) {
@@ -126,11 +132,11 @@ async function buildAttemptQuestions(test, submittedQuestions, difficulty = null
   const questions = references.map((reference) => {
     const question = questionMaps.get(reference.test).get(reference.id);
     if (!question || !QUESTION_DIFFICULTY_LEVELS.includes(question.difficulty)
-      || (difficulty && question.difficulty !== difficulty)
       || !Array.isArray(question.options) || !Number.isSafeInteger(question.answer)
       || question.answer < 0 || question.answer >= question.options.length) {
       throw inputError("Soal tryout tidak ditemukan atau label kesulitannya tidak sesuai.");
     }
+    difficultyCounts[question.difficulty] += 1;
     if (test === "CAT" && reference.test === "TIU"
       && (question.category === "PENALARAN FIGURAL"
         || Array.isArray(question.figureSequence) || Array.isArray(question.figureOptions))) {
@@ -150,6 +156,11 @@ async function buildAttemptQuestions(test, submittedQuestions, difficulty = null
   }
   if (test !== "CAT" && counts[test] !== questions.length) {
     throw inputError("Komposisi soal tryout tidak valid.");
+  }
+  if (difficulty && Object.entries(QUESTION_DIFFICULTY_MIX[difficulty]).some(
+    ([level, count]) => difficultyCounts[level] !== count
+  )) {
+    throw inputError("Komposisi tingkat kesulitan soal tryout tidak valid.");
   }
   return questions;
 }
