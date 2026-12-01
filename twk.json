@@ -2,6 +2,7 @@
   {
     "id": "twk-01",
     "category": "PANCASILA",
+    "difficulty": "mudah",
     "question": "Rumusan Pancasila sebagai dasar negara tercantum dalam Pembukaan UUD Negara Republik Indonesia Tahun 1945, tepatnya pada ...",
     "options": [
       "Alinea pertama",
@@ -16,6 +17,7 @@
   {
     "id": "twk-02",
     "category": "UUD 1945",
+    "difficulty": "mudah",
     "question": "Menurut UUD Negara Republik Indonesia Tahun 1945, kedaulatan berada di tangan rakyat dan dilaksanakan menurut ...",
     "options": [
       "Keputusan presiden",
@@ -30,6 +32,7 @@
   {
     "id": "twk-03",
     "category": "BENTUK NEGARA",
+    "difficulty": "mudah",
     "question": "Bentuk Negara Kesatuan Republik Indonesia ditegaskan dalam UUD 1945 dan tidak dapat diubah. Ketentuan tersebut terdapat pada ...",
     "options": [
       "Pasal 1 ayat (1)",
@@ -44,6 +47,7 @@
   {
     "id": "twk-04",
     "category": "BHINNEKA TUNGGAL IKA",
+    "difficulty": "mudah",
     "question": "Makna semboyan Bhinneka Tunggal Ika dalam kehidupan berbangsa adalah ...",
     "options": [
       "Perbedaan harus dihilangkan agar tercipta persatuan",
@@ -58,6 +62,7 @@
   {
     "id": "twk-05",
     "category": "LEMBAGA NEGARA",
+    "difficulty": "mudah",
     "question": "Menurut UUD 1945, lembaga negara yang berwenang mengubah dan menetapkan Undang-Undang Dasar adalah ...",
     "options": [
       "Dewan Perwakilan Rakyat",
@@ -72,6 +77,7 @@
   {
     "id": "twk-06",
     "category": "HAK DAN KEWAJIBAN",
+    "difficulty": "mudah",
     "question": "Sikap yang paling sesuai dengan prinsip persamaan warga negara di hadapan hukum adalah ...",
     "options": [
       "Memberi perlakuan khusus kepada orang yang memiliki jabatan",
@@ -86,6 +92,7 @@
   {
     "id": "twk-07",
     "category": "NASIONALISME",
+    "difficulty": "mudah",
     "question": "Contoh sikap cinta tanah air yang dapat dilakukan dalam kehidupan sehari-hari adalah ...",
     "options": [
       "Menganggap budaya sendiri lebih baik dan merendahkan budaya lain",
@@ -100,6 +107,7 @@
   {
     "id": "twk-08",
     "category": "SEJARAH KEMERDEKAAN",
+    "difficulty": "mudah",
     "question": "Naskah Proklamasi Kemerdekaan Indonesia dibacakan oleh Soekarno pada tanggal ...",
     "options": [
       "1 Juni 1945",
@@ -114,6 +122,7 @@
   {
     "id": "twk-09",
     "category": "PANCASILA",
+    "difficulty": "mudah",
     "question": "Musyawarah untuk mencapai mufakat dalam pengambilan keputusan mencerminkan Pancasila, terutama sila ...",
     "options": [
       "Pertama",
@@ -128,6 +137,7 @@
   {
     "id": "twk-10",
     "category": "BELA NEGARA",
+    "difficulty": "mudah",
     "question": "Di lingkungan sekolah atau tempat kerja, contoh bela negara yang sesuai dengan peran warga sipil adalah ...",
     "options": [
       "Menyebarkan kabar yang belum terverifikasi demi membela kelompok sendiri",
@@ -142,6 +152,7 @@
   {
     "id": "twk-11",
     "category": "UUD 1945",
+    "difficulty": "mudah",
     "question": "Menurut Pasal 1 ayat (3) UUD 1945, Indonesia adalah negara ...",
     "options": [
       "Kepulauan yang berdaulat",
@@ -156,6 +167,7 @@
   {
     "id": "twk-12",
     "category": "UUD 1945",
+    "difficulty": "mudah",
     "question": "Lembaga yang memegang kekuasaan membentuk undang-undang menurut UUD 1945 adalah ...",
     "options": [
       "Dewan Perwakilan Rakyat",
@@ -170,6 +182,7 @@
   {
     "id": "twk-13",
     "category": "UUD 1945",
+    "difficulty": "mudah",
     "question": "Berikut yang termasuk fungsi DPR menurut UUD 1945 adalah ...",
     "options": [
       "Peradilan, pengawasan, dan diplomasi",
@@ -184,6 +197,7 @@
   {
     "id": "twk-14",
     "category": "UUD 1945",
+    "difficulty": "mudah",
     "question": "Lembaga yang bertugas memeriksa pengelolaan dan tanggung jawab keuangan negara adalah ...",
     "options": [
       "Badan Pemeriksa Keuangan",
@@ -198,6 +212,7 @@
   {
     "id": "twk-15",
     "category": "UUD 1945",
+    "difficulty": "mudah",
     "question": "Salah satu kewenangan Mahkamah Konstitusi adalah ...",
     "options": [
       "Menguji undang-undang terhadap UUD 1945",
@@ -212,6 +227,7 @@
   {
     "id": "twk-16",
     "category": "UUD 1945",
+    "difficulty": "mudah",
     "question": "Kewenangan Mahkamah Agung antara lain adalah ...",
     "options": [
       "Mengadili pada tingkat kasasi",
@@ -226,6 +242,7 @@
   {
     "id": "twk-17",
     "category": "UUD 1945",
+    "difficulty": "mudah",
     "question": "Komisi Yudisial memiliki peran dalam ...",
     "options": [
       "Menjaga dan menegakkan kehormatan serta perilaku hakim",
@@ -240,6 +257,7 @@
   {
     "id": "twk-18",
     "category": "UUD 1945",
+    "difficulty": "mudah",
     "question": "Masa jabatan Presiden dan Wakil Presiden menurut UUD 1945 adalah ...",
     "options": [
       "Empat tahun dan dapat dipilih tanpa batas",
@@ -254,6 +272,7 @@
   {
     "id": "twk-19",
     "category": "UUD 1945",
+    "difficulty": "mudah",
     "question": "Pasal 27 ayat (1) UUD 1945 menegaskan bahwa warga negara bersamaan kedudukannya di dalam ...",
     "options": [
       "Pemerintahan dan perdagangan",
@@ -268,6 +287,7 @@
   {
     "id": "twk-20",
     "category": "UUD 1945",
+    "difficulty": "mudah",
     "question": "Menurut UUD 1945, setiap warga negara berhak mendapat pendidikan dan wajib mengikuti pendidikan dasar. Ketentuan ini terdapat pada ...",
     "options": [
       "Pasal 27",
@@ -282,6 +302,7 @@
   {
     "id": "twk-21",
     "category": "UUD 1945",
+    "difficulty": "mudah",
     "question": "Perekonomian nasional diselenggarakan berdasarkan demokrasi ekonomi dengan prinsip kebersamaan dan efisiensi berkeadilan. Ketentuan pokok ini terdapat pada ...",
     "options": [
       "Pasal 29",
@@ -296,6 +317,7 @@
   {
     "id": "twk-22",
     "category": "UUD 1945",
+    "difficulty": "mudah",
     "question": "Bendera Negara Indonesia menurut UUD 1945 adalah ...",
     "options": [
       "Merah Putih",
@@ -310,6 +332,7 @@
   {
     "id": "twk-23",
     "category": "UUD 1945",
+    "difficulty": "mudah",
     "question": "Bahasa negara Indonesia menurut UUD 1945 adalah ...",
     "options": [
       "Bahasa Melayu",
@@ -324,6 +347,7 @@
   {
     "id": "twk-24",
     "category": "UUD 1945",
+    "difficulty": "mudah",
     "question": "Lagu kebangsaan Indonesia menurut UUD 1945 adalah ...",
     "options": [
       "Bagimu Negeri",
@@ -338,6 +362,7 @@
   {
     "id": "twk-25",
     "category": "PANCASILA",
+    "difficulty": "mudah",
     "question": "Sikap menghormati pemeluk agama lain yang sedang menjalankan ibadah mencerminkan terutama sila ...",
     "options": [
       "Pertama",
@@ -352,6 +377,7 @@
   {
     "id": "twk-26",
     "category": "PANCASILA",
+    "difficulty": "menengah",
     "question": "Memberi bantuan kepada korban bencana tanpa membedakan latar belakangnya mencerminkan nilai ...",
     "options": [
       "Ketuhanan dan persaingan",
@@ -366,6 +392,7 @@
   {
     "id": "twk-27",
     "category": "PANCASILA",
+    "difficulty": "menengah",
     "question": "Mengutamakan kepentingan bangsa di atas kepentingan golongan merupakan pengamalan sila ...",
     "options": [
       "Pertama",
@@ -380,6 +407,7 @@
   {
     "id": "twk-28",
     "category": "PANCASILA",
+    "difficulty": "menengah",
     "question": "Keputusan bersama yang diambil setelah mendengar pendapat peserta rapat mencerminkan nilai ...",
     "options": [
       "Kebebasan individu tanpa batas",
@@ -394,6 +422,7 @@
   {
     "id": "twk-29",
     "category": "PANCASILA",
+    "difficulty": "menengah",
     "question": "Pembagian bantuan sosial berdasarkan kebutuhan dan kriteria yang berlaku mencerminkan sila ...",
     "options": [
       "Pertama",
@@ -408,6 +437,7 @@
   {
     "id": "twk-30",
     "category": "PANCASILA",
+    "difficulty": "menengah",
     "question": "Pancasila sebagai dasar negara berarti Pancasila menjadi ...",
     "options": [
       "Pedoman dasar dalam penyelenggaraan kehidupan bernegara",
@@ -422,6 +452,7 @@
   {
     "id": "twk-31",
     "category": "BENTUK NEGARA",
+    "difficulty": "menengah",
     "question": "Bentuk negara Indonesia menurut Pasal 1 ayat (1) UUD 1945 adalah ...",
     "options": [
       "Negara kesatuan yang berbentuk republik",
@@ -436,6 +467,7 @@
   {
     "id": "twk-32",
     "category": "BHINNEKA TUNGGAL IKA",
+    "difficulty": "menengah",
     "question": "Makna semboyan Bhinneka Tunggal Ika adalah ...",
     "options": [
       "Bersatu karena memiliki budaya yang sama",
@@ -450,6 +482,7 @@
   {
     "id": "twk-33",
     "category": "SEJARAH INDONESIA",
+    "difficulty": "menengah",
     "question": "Sumpah Pemuda diikrarkan pada tanggal ...",
     "options": [
       "20 Mei 1908",
@@ -464,6 +497,7 @@
   {
     "id": "twk-34",
     "category": "SEJARAH INDONESIA",
+    "difficulty": "menengah",
     "question": "Organisasi Budi Utomo berdiri pada tahun ...",
     "options": [
       "1908",
@@ -478,6 +512,7 @@
   {
     "id": "twk-35",
     "category": "SEJARAH INDONESIA",
+    "difficulty": "menengah",
     "question": "Proklamasi Kemerdekaan Indonesia dibacakan di ...",
     "options": [
       "Gedung Volksraad, Bandung",
@@ -492,6 +527,7 @@
   {
     "id": "twk-36",
     "category": "SEJARAH INDONESIA",
+    "difficulty": "menengah",
     "question": "Badan yang dibentuk untuk menyelidiki usaha persiapan kemerdekaan Indonesia sebelum PPKI adalah ...",
     "options": [
       "KNIP",
@@ -506,6 +542,7 @@
   {
     "id": "twk-37",
     "category": "SEJARAH INDONESIA",
+    "difficulty": "menengah",
     "question": "Panitia Persiapan Kemerdekaan Indonesia (PPKI) dibentuk pada ...",
     "options": [
       "7 Agustus 1945",
@@ -520,6 +557,7 @@
   {
     "id": "twk-38",
     "category": "SEJARAH INDONESIA",
+    "difficulty": "menengah",
     "question": "Pada sidang 18 Agustus 1945, PPKI antara lain menetapkan ...",
     "options": [
       "UUD 1945 serta Presiden dan Wakil Presiden",
@@ -534,6 +572,7 @@
   {
     "id": "twk-39",
     "category": "WAWASAN KEBANGSAAN",
+    "difficulty": "menengah",
     "question": "Deklarasi Djuanda tahun 1957 menegaskan Indonesia sebagai ...",
     "options": [
       "Negara agraris tanpa wilayah laut",
@@ -548,6 +587,7 @@
   {
     "id": "twk-40",
     "category": "WAWASAN KEBANGSAAN",
+    "difficulty": "menengah",
     "question": "Indonesia ikut mendirikan ASEAN pada tahun ...",
     "options": [
       "1945",
@@ -562,6 +602,7 @@
   {
     "id": "twk-41",
     "category": "WAWASAN KEBANGSAAN",
+    "difficulty": "menengah",
     "question": "Bahasa Indonesia sebagai bahasa persatuan ditegaskan dalam ...",
     "options": [
       "Sumpah Pemuda",
@@ -576,6 +617,7 @@
   {
     "id": "twk-42",
     "category": "BELA NEGARA",
+    "difficulty": "menengah",
     "question": "Contoh bela negara dalam kehidupan sehari-hari bagi pelajar atau pekerja adalah ...",
     "options": [
       "Menyebarkan informasi tanpa memeriksa kebenarannya",
@@ -590,6 +632,7 @@
   {
     "id": "twk-43",
     "category": "WAWASAN KEBANGSAAN",
+    "difficulty": "menengah",
     "question": "Tujuan utama semboyan Bhinneka Tunggal Ika dalam kehidupan berbangsa adalah ...",
     "options": [
       "Menyamakan semua adat dan bahasa daerah",
@@ -604,6 +647,7 @@
   {
     "id": "twk-44",
     "category": "UUD 1945",
+    "difficulty": "menengah",
     "question": "Pemilihan umum menurut UUD 1945 dilaksanakan dengan asas ...",
     "options": [
       "Terbuka, terbatas, dan bertingkat",
@@ -618,6 +662,7 @@
   {
     "id": "twk-45",
     "category": "UUD 1945",
+    "difficulty": "menengah",
     "question": "Usul perubahan pasal-pasal UUD 1945 dapat diagendakan apabila diajukan sekurang-kurangnya oleh ...",
     "options": [
       "Seperempat anggota MPR",
@@ -632,6 +677,7 @@
   {
     "id": "twk-46",
     "category": "UUD 1945",
+    "difficulty": "menengah",
     "question": "Kedaulatan rakyat menurut UUD 1945 dilaksanakan ...",
     "options": [
       "Sepenuhnya oleh Presiden",
@@ -646,6 +692,7 @@
   {
     "id": "twk-47",
     "category": "UUD 1945",
+    "difficulty": "menengah",
     "question": "Bentuk Negara Kesatuan Republik Indonesia tidak dapat diubah menurut Pasal ... UUD 1945.",
     "options": [
       "Pasal 1 ayat (1)",
@@ -660,6 +707,7 @@
   {
     "id": "twk-48",
     "category": "UUD 1945",
+    "difficulty": "menengah",
     "question": "Menteri-menteri negara menurut UUD 1945 diangkat dan diberhentikan oleh ...",
     "options": [
       "Dewan Perwakilan Rakyat",
@@ -674,6 +722,7 @@
   {
     "id": "twk-49",
     "category": "UUD 1945",
+    "difficulty": "menengah",
     "question": "Pemerintahan daerah provinsi, kabupaten, dan kota diatur dalam UUD 1945 terutama pada ...",
     "options": [
       "Pasal 18",
@@ -688,6 +737,7 @@
   {
     "id": "twk-50",
     "category": "PANCASILA",
+    "difficulty": "menengah",
     "question": "Menghargai hasil keputusan musyawarah dan melaksanakannya dengan tanggung jawab merupakan sikap ...",
     "options": [
       "Mengutamakan kepentingan golongan",
@@ -702,6 +752,7 @@
   {
     "id": "twk-51",
     "category": "UUD 1945",
+    "difficulty": "menengah",
     "question": "Pasal 27 ayat (1) UUD 1945 menegaskan bahwa setiap warga negara memiliki kedudukan yang sama di dalam ...",
     "options": [
       "Pemerintahan dan organisasi politik",
@@ -716,6 +767,7 @@
   {
     "id": "twk-52",
     "category": "SEJARAH KEMERDEKAAN",
+    "difficulty": "menengah",
     "question": "Panitia Persiapan Kemerdekaan Indonesia (PPKI) mengesahkan UUD 1945 pada tanggal ...",
     "options": [
       "1 Juni 1945",
@@ -730,6 +782,7 @@
   {
     "id": "twk-53",
     "category": "PANCASILA",
+    "difficulty": "menengah",
     "question": "Nilai utama sila kedua Pancasila adalah ...",
     "options": [
       "Mengutamakan kepentingan golongan dalam pengambilan keputusan",
@@ -744,6 +797,7 @@
   {
     "id": "twk-54",
     "category": "LEMBAGA NEGARA",
+    "difficulty": "menengah",
     "question": "Lembaga negara yang bertugas memeriksa pengelolaan dan tanggung jawab keuangan negara adalah ...",
     "options": [
       "Badan Pemeriksa Keuangan",
@@ -758,6 +812,7 @@
   {
     "id": "twk-55",
     "category": "UUD 1945",
+    "difficulty": "menengah",
     "question": "Jaminan kemerdekaan tiap-tiap penduduk untuk memeluk agama dan beribadat menurut agamanya terdapat pada ...",
     "options": [
       "Pasal 27 ayat (1)",
@@ -772,6 +827,7 @@
   {
     "id": "twk-56",
     "category": "WAWASAN KEBANGSAAN",
+    "difficulty": "sulit",
     "question": "Empat konsensus dasar kehidupan berbangsa dan bernegara yang sering disebut empat pilar kebangsaan adalah ...",
     "options": [
       "Pancasila, UUD 1945, NKRI, dan Bhinneka Tunggal Ika",
@@ -786,6 +842,7 @@
   {
     "id": "twk-57",
     "category": "UUD 1945",
+    "difficulty": "sulit",
     "question": "Menurut Pasal 31 ayat (1) UUD 1945, setiap warga negara berhak mendapat ...",
     "options": [
       "Pekerjaan yang ditetapkan pemerintah",
@@ -800,6 +857,7 @@
   {
     "id": "twk-58",
     "category": "SEJARAH INDONESIA",
+    "difficulty": "sulit",
     "question": "Peristiwa Sumpah Pemuda yang menghasilkan ikrar satu tanah air, satu bangsa, dan menjunjung bahasa persatuan berlangsung pada ...",
     "options": [
       "20 Mei 1908",
@@ -814,6 +872,7 @@
   {
     "id": "twk-59",
     "category": "LEMBAGA NEGARA",
+    "difficulty": "sulit",
     "question": "Salah satu kewenangan Mahkamah Konstitusi menurut UUD 1945 adalah ...",
     "options": [
       "Menyusun dan menetapkan APBN",
@@ -828,6 +887,7 @@
   {
     "id": "twk-60",
     "category": "PANCASILA",
+    "difficulty": "sulit",
     "question": "Sikap yang paling mencerminkan sila kelima Pancasila dalam lingkungan kerja adalah ...",
     "options": [
       "Membagikan kesempatan dan beban kerja secara adil berdasarkan aturan dan kebutuhan",
@@ -842,6 +902,7 @@
   {
     "id": "twk-61",
     "category": "UUD 1945",
+    "difficulty": "sulit",
     "question": "Pasal 28J UUD 1945 mengatur bahwa dalam menjalankan hak dan kebebasannya, setiap orang wajib ...",
     "options": [
       "Mengutamakan kepentingan pemerintah di atas hukum",
@@ -856,6 +917,7 @@
   {
     "id": "twk-62",
     "category": "NASIONALISME",
+    "difficulty": "sulit",
     "question": "Contoh sikap nasionalisme yang tetap menghargai bangsa lain adalah ...",
     "options": [
       "Menolak semua kerja sama dengan negara lain",
@@ -870,6 +932,7 @@
   {
     "id": "twk-63",
     "category": "LEMBAGA NEGARA",
+    "difficulty": "sulit",
     "question": "Menurut UUD 1945, pemegang kekuasaan pemerintahan menurut Undang-Undang Dasar adalah ...",
     "options": [
       "Presiden",
@@ -884,6 +947,7 @@
   {
     "id": "twk-64",
     "category": "SEJARAH INDONESIA",
+    "difficulty": "sulit",
     "question": "Organisasi Budi Utomo yang berdiri pada 20 Mei 1908 sering diperingati sebagai awal ...",
     "options": [
       "Perumusan Pancasila",
@@ -898,6 +962,7 @@
   {
     "id": "twk-65",
     "category": "UUD 1945",
+    "difficulty": "sulit",
     "question": "Menurut Pasal 23A UUD 1945, pajak dan pungutan lain yang bersifat memaksa untuk keperluan negara diatur dengan ...",
     "options": [
       "Keputusan kepala daerah",
@@ -912,6 +977,7 @@
   {
     "id": "twk-66",
     "category": "BHINNEKA TUNGGAL IKA",
+    "difficulty": "sulit",
     "question": "Dalam masyarakat yang beragam, penerapan Bhinneka Tunggal Ika berarti ...",
     "options": [
       "Mengutamakan budaya mayoritas dalam semua kebijakan",
@@ -926,6 +992,7 @@
   {
     "id": "twk-67",
     "category": "LEMBAGA NEGARA",
+    "difficulty": "sulit",
     "question": "Lembaga yang berwenang mengusulkan pengangkatan hakim agung kepada DPR adalah ...",
     "options": [
       "Komisi Yudisial",
@@ -940,6 +1007,7 @@
   {
     "id": "twk-68",
     "category": "SEJARAH INDONESIA",
+    "difficulty": "sulit",
     "question": "Salah satu hasil penting sidang PPKI pada 18 Agustus 1945 selain mengesahkan UUD 1945 adalah ...",
     "options": [
       "Membentuk ASEAN",
@@ -954,6 +1022,7 @@
   {
     "id": "twk-69",
     "category": "UUD 1945",
+    "difficulty": "sulit",
     "question": "Menurut Pasal 30 ayat (1) UUD 1945, tiap-tiap warga negara berhak dan wajib ikut serta dalam usaha ...",
     "options": [
       "Pengelolaan perusahaan negara",
@@ -968,6 +1037,7 @@
   {
     "id": "twk-70",
     "category": "WAWASAN KEBANGSAAN",
+    "difficulty": "sulit",
     "question": "Makna Indonesia sebagai negara kepulauan dalam wawasan kebangsaan adalah ...",
     "options": [
       "Setiap pulau menjadi negara yang berdiri sendiri",
@@ -982,6 +1052,7 @@
   {
     "id": "twk-71",
     "category": "PANCASILA",
+    "difficulty": "sulit",
     "question": "Pengakuan terhadap kebebasan beragama sekaligus sikap saling menghormati antarumat beragama mencerminkan nilai ...",
     "options": [
       "Sila pertama Pancasila",
@@ -996,6 +1067,7 @@
   {
     "id": "twk-72",
     "category": "UUD 1945",
+    "difficulty": "sulit",
     "question": "Menurut UUD 1945, masa jabatan Presiden dan Wakil Presiden adalah lima tahun dan sesudahnya dapat dipilih kembali dalam jabatan yang sama ...",
     "options": [
       "Tanpa batas sepanjang didukung partai",
@@ -1010,6 +1082,7 @@
   {
     "id": "twk-73",
     "category": "SEJARAH INDONESIA",
+    "difficulty": "sulit",
     "question": "Deklarasi Djuanda yang diumumkan pada 13 Desember 1957 terutama menegaskan ...",
     "options": [
       "Pembentukan negara federal Indonesia",
@@ -1024,6 +1097,7 @@
   {
     "id": "twk-74",
     "category": "LEMBAGA NEGARA",
+    "difficulty": "sulit",
     "question": "Menurut UUD 1945, anggota Dewan Perwakilan Daerah dipilih dari setiap provinsi melalui ...",
     "options": [
       "Penunjukan oleh Presiden",
@@ -1038,6 +1112,7 @@
   {
     "id": "twk-75",
     "category": "PANCASILA",
+    "difficulty": "sulit",
     "question": "Mengutamakan musyawarah dan menghargai keputusan yang dicapai bersama mencerminkan sila ...",
     "options": [
       "Pertama",
@@ -1052,6 +1127,7 @@
   {
     "id": "twk-76",
     "category": "UUD 1945",
+    "difficulty": "sulit",
     "question": "Pasal 34 ayat (1) UUD 1945 menyatakan bahwa fakir miskin dan anak-anak terlantar dipelihara oleh ...",
     "options": [
       "Negara",
@@ -1066,6 +1142,7 @@
   {
     "id": "twk-77",
     "category": "NASIONALISME",
+    "difficulty": "sulit",
     "question": "Menggunakan Bahasa Indonesia dalam komunikasi resmi nasional menunjukkan fungsi Bahasa Indonesia sebagai ...",
     "options": [
       "Bahasa daerah utama",
@@ -1080,6 +1157,7 @@
   {
     "id": "twk-78",
     "category": "LEMBAGA NEGARA",
+    "difficulty": "sulit",
     "question": "Menurut UUD 1945, anggota Komisi Pemilihan Umum yang menyelenggarakan pemilu bersifat ...",
     "options": [
       "Diangkat oleh Presiden untuk setiap pemilu",
@@ -1094,6 +1172,7 @@
   {
     "id": "twk-79",
     "category": "SEJARAH INDONESIA",
+    "difficulty": "sulit",
     "question": "Peristiwa Rengasdengklok pada 16 Agustus 1945 berkaitan dengan ...",
     "options": [
       "Perumusan Deklarasi Djuanda",
@@ -1108,6 +1187,7 @@
   {
     "id": "twk-80",
     "category": "UUD 1945",
+    "difficulty": "sulit",
     "question": "Perubahan UUD 1945 yang disepakati MPR pada masa Reformasi dilakukan sebanyak ...",
     "options": [
       "Dua kali",

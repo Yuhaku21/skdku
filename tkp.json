@@ -2,6 +2,7 @@
   {
     "id": "tkp-01",
     "category": "PELAYANAN PUBLIK",
+    "difficulty": "mudah",
     "question": "Seorang warga datang dengan nada tinggi karena permohonan layanannya belum selesai. Antrean sedang ramai. Apa yang sebaiknya Anda lakukan?",
     "options": [
       "Meminta warga menurunkan suara sebelum Anda bersedia mendengarkan",
@@ -16,6 +17,7 @@
   {
     "id": "tkp-02",
     "category": "INTEGRITAS",
+    "difficulty": "mudah",
     "question": "Seorang rekan meminta Anda mengubah tanggal pada dokumen agar laporan tampak selesai tepat waktu. Tindakan Anda adalah ...",
     "options": [
       "Mengubah tanggal karena hasil pekerjaannya memang sudah hampir selesai",
@@ -30,6 +32,7 @@
   {
     "id": "tkp-03",
     "category": "KERJA SAMA",
+    "difficulty": "mudah",
     "question": "Tim Anda mendapat tugas mendadak dengan tenggat singkat. Salah satu anggota belum memahami bagian tugasnya. Apa yang Anda lakukan?",
     "options": [
       "Mengambil alih seluruh tugas agar pekerjaan cepat selesai",
@@ -44,6 +47,7 @@
   {
     "id": "tkp-04",
     "category": "PROFESIONALISME",
+    "difficulty": "mudah",
     "question": "Anda menyadari telah mengirim data yang keliru kepada unit lain dan data tersebut berpotensi dipakai untuk mengambil keputusan. Apa langkah terbaik?",
     "options": [
       "Menunggu sampai ada yang menyadari kesalahan itu",
@@ -58,6 +62,7 @@
   {
     "id": "tkp-05",
     "category": "SOSIAL BUDAYA",
+    "difficulty": "mudah",
     "question": "Dalam rapat, seorang anggota baru menyampaikan pendapat dengan gaya komunikasi yang berbeda dari kebiasaan tim. Respons Anda adalah ...",
     "options": [
       "Memotong pembicaraan agar rapat tetap mengikuti kebiasaan lama",
@@ -72,6 +77,7 @@
   {
     "id": "tkp-06",
     "category": "ADAPTASI",
+    "difficulty": "mudah",
     "question": "Instansi mulai menggunakan aplikasi baru untuk mencatat layanan. Anda belum terbiasa, sementara pekerjaan tetap berjalan. Apa yang Anda lakukan?",
     "options": [
       "Tetap menggunakan cara lama tanpa memberi tahu siapa pun",
@@ -86,6 +92,7 @@
   {
     "id": "tkp-07",
     "category": "ORIENTASI PELAYANAN",
+    "difficulty": "mudah",
     "question": "Seorang warga lanjut usia kesulitan memahami formulir layanan yang harus diisi sendiri. Tindakan Anda adalah ...",
     "options": [
       "Mengisi dan menandatangani formulir atas namanya agar cepat",
@@ -100,6 +107,7 @@
   {
     "id": "tkp-08",
     "category": "PENGENDALIAN DIRI",
+    "difficulty": "mudah",
     "question": "Saat melayani, Anda menerima kritik yang disampaikan dengan nada tidak menyenangkan. Apa respons paling tepat?",
     "options": [
       "Membalas dengan nada yang sama agar warga memahami perasaannya",
@@ -114,6 +122,7 @@
   {
     "id": "tkp-09",
     "category": "KEAMANAN INFORMASI",
+    "difficulty": "mudah",
     "question": "Anda menerima pesan dari alamat yang tidak dikenal yang meminta kata sandi akun dinas untuk pembaruan sistem. Apa yang Anda lakukan?",
     "options": [
       "Mengirim kata sandi karena pesan menggunakan logo instansi",
@@ -128,6 +137,7 @@
   {
     "id": "tkp-10",
     "category": "TANGGUNG JAWAB",
+    "difficulty": "mudah",
     "question": "Anda melihat fasilitas kantor yang digunakan masyarakat rusak dan dapat membahayakan pengunjung. Apa tindakan Anda?",
     "options": [
       "Menunggu sampai ada pengunjung yang mengadukan kerusakan",
@@ -142,6 +152,7 @@
   {
     "id": "tkp-11",
     "category": "PELAYANAN PUBLIK",
+    "difficulty": "mudah",
     "question": "Seorang warga lanjut usia kesulitan mengisi formulir layanan daring. Apa yang Anda lakukan?",
     "options": [
       "Memintanya kembali bersama anggota keluarga",
@@ -156,6 +167,7 @@
   {
     "id": "tkp-12",
     "category": "INTEGRITAS",
+    "difficulty": "mudah",
     "question": "Anda menemukan kelebihan pembayaran perjalanan dinas pada laporan yang sudah disetujui. Apa langkah Anda?",
     "options": [
       "Membiarkannya karena laporan sudah disetujui",
@@ -170,6 +182,7 @@
   {
     "id": "tkp-13",
     "category": "KERJA SAMA",
+    "difficulty": "mudah",
     "question": "Rekan satu tim berulang kali terlambat menyelesaikan bagiannya sehingga pekerjaan tim terhambat. Apa yang Anda lakukan?",
     "options": [
       "Mengambil alih tugasnya setiap kali tanpa membicarakannya",
@@ -184,6 +197,7 @@
   {
     "id": "tkp-14",
     "category": "PROFESIONALISME",
+    "difficulty": "mudah",
     "question": "Anda mendapat tugas baru yang belum pernah dikerjakan, sementara tenggatnya dekat. Apa yang Anda lakukan?",
     "options": [
       "Menolak karena tidak sesuai kebiasaan kerja",
@@ -198,6 +212,7 @@
   {
     "id": "tkp-15",
     "category": "SOSIAL BUDAYA",
+    "difficulty": "mudah",
     "question": "Dalam kegiatan bersama, kebutuhan peserta penyandang disabilitas belum diperhatikan. Apa tindakan Anda?",
     "options": [
       "Menganggap mereka dapat meminta bantuan jika membutuhkannya",
@@ -212,6 +227,7 @@
   {
     "id": "tkp-16",
     "category": "TEKNOLOGI INFORMASI",
+    "difficulty": "mudah",
     "question": "Anda menerima pesan yang meminta kata sandi akun kantor melalui tautan yang tidak dikenal. Apa tindakan Anda?",
     "options": [
       "Membuka tautan karena pesannya memakai logo instansi",
@@ -226,6 +242,7 @@
   {
     "id": "tkp-17",
     "category": "ORIENTASI HASIL",
+    "difficulty": "mudah",
     "question": "Anda menyadari pekerjaan yang hampir selesai berisiko terlambat karena satu data belum diterima. Apa yang Anda lakukan?",
     "options": [
       "Menunggu tanpa mengabari pihak lain",
@@ -240,6 +257,7 @@
   {
     "id": "tkp-18",
     "category": "PELAYANAN PUBLIK",
+    "difficulty": "mudah",
     "question": "Seorang pemohon tidak memahami alasan berkasnya dikembalikan. Bagaimana Anda menjelaskan?",
     "options": [
       "Mengatakan bahwa pemohon seharusnya sudah membaca pengumuman",
@@ -254,6 +272,7 @@
   {
     "id": "tkp-19",
     "category": "INTEGRITAS",
+    "difficulty": "mudah",
     "question": "Seorang kenalan meminta Anda memberi informasi tentang berkas milik orang lain. Apa sikap Anda?",
     "options": [
       "Memberi informasi karena sudah mengenalnya",
@@ -268,6 +287,7 @@
   {
     "id": "tkp-20",
     "category": "KERJA SAMA",
+    "difficulty": "mudah",
     "question": "Tim lintas unit memiliki perbedaan pendapat tentang urutan pekerjaan. Apa yang Anda lakukan?",
     "options": [
       "Mempertahankan usul unit sendiri tanpa mendengar alasan lain",
@@ -282,6 +302,7 @@
   {
     "id": "tkp-21",
     "category": "PROFESIONALISME",
+    "difficulty": "menengah",
     "question": "Atasan meminta laporan segera, tetapi Anda menemukan perbedaan angka pada sumber data. Apa yang Anda lakukan?",
     "options": [
       "Memilih angka yang terlihat paling masuk akal",
@@ -296,6 +317,7 @@
   {
     "id": "tkp-22",
     "category": "SOSIAL BUDAYA",
+    "difficulty": "menengah",
     "question": "Anda mendengar candaan yang merendahkan suku tertentu di ruang kerja. Apa respons Anda?",
     "options": [
       "Ikut tertawa agar suasana tidak canggung",
@@ -310,6 +332,7 @@
   {
     "id": "tkp-23",
     "category": "KOMUNIKASI",
+    "difficulty": "menengah",
     "question": "Instruksi yang Anda terima memiliki dua penafsiran yang berbeda. Apa tindakan Anda?",
     "options": [
       "Memilih penafsiran yang paling mudah tanpa bertanya",
@@ -324,6 +347,7 @@
   {
     "id": "tkp-24",
     "category": "PELAYANAN PUBLIK",
+    "difficulty": "menengah",
     "question": "Antrean layanan meningkat karena sistem sedang lambat. Apa yang Anda lakukan?",
     "options": [
       "Tetap menerima berkas tanpa memberi tahu warga tentang keterlambatan",
@@ -338,6 +362,7 @@
   {
     "id": "tkp-25",
     "category": "INTEGRITAS",
+    "difficulty": "menengah",
     "question": "Penyedia barang menawarkan hadiah setelah Anda membantu proses administrasi pengadaan. Apa tindakan Anda?",
     "options": [
       "Menerima karena proses sudah selesai",
@@ -352,6 +377,7 @@
   {
     "id": "tkp-26",
     "category": "KERJA SAMA",
+    "difficulty": "menengah",
     "question": "Rekan baru tampak kesulitan memahami alur kerja tim. Apa yang Anda lakukan?",
     "options": [
       "Membiarkannya agar belajar sendiri",
@@ -366,6 +392,7 @@
   {
     "id": "tkp-27",
     "category": "PROFESIONALISME",
+    "difficulty": "menengah",
     "question": "Anda menerima beberapa tugas dengan tenggat berdekatan. Bagaimana menentukan prioritas?",
     "options": [
       "Mengerjakan tugas yang paling disukai terlebih dahulu",
@@ -380,6 +407,7 @@
   {
     "id": "tkp-28",
     "category": "TEKNOLOGI INFORMASI",
+    "difficulty": "menengah",
     "question": "Anda hendak mengirim dokumen berisi data pribadi melalui email. Apa langkah yang tepat?",
     "options": [
       "Mengirimkannya ke seluruh grup agar mudah ditemukan",
@@ -394,6 +422,7 @@
   {
     "id": "tkp-29",
     "category": "ORIENTASI HASIL",
+    "difficulty": "menengah",
     "question": "Hasil pekerjaan Anda dikritik karena belum sesuai kebutuhan. Apa respons Anda?",
     "options": [
       "Membela hasil kerja tanpa mendengarkan alasan",
@@ -408,6 +437,7 @@
   {
     "id": "tkp-30",
     "category": "PELAYANAN PUBLIK",
+    "difficulty": "menengah",
     "question": "Warga meminta pengecualian prosedur karena mengaku sangat membutuhkan layanan. Apa yang Anda lakukan?",
     "options": [
       "Memberi pengecualian agar warga merasa terbantu",
@@ -422,6 +452,7 @@
   {
     "id": "tkp-31",
     "category": "INTEGRITAS",
+    "difficulty": "menengah",
     "question": "Anda menyadari menggunakan fasilitas kantor untuk urusan pribadi secara berlebihan. Apa yang sebaiknya dilakukan?",
     "options": [
       "Melanjutkannya karena tidak ada yang menegur",
@@ -436,6 +467,7 @@
   {
     "id": "tkp-32",
     "category": "KERJA SAMA",
+    "difficulty": "menengah",
     "question": "Dalam rapat, dua rekan berdebat sehingga pembahasan menjauh dari tujuan. Apa peran Anda?",
     "options": [
       "Mendukung rekan yang lebih dekat dengan Anda",
@@ -450,6 +482,7 @@
   {
     "id": "tkp-33",
     "category": "PROFESIONALISME",
+    "difficulty": "menengah",
     "question": "Anda mengetahui kemampuan kerja tertentu masih perlu ditingkatkan. Apa yang Anda lakukan?",
     "options": [
       "Menghindari semua tugas yang berkaitan dengan kemampuan tersebut",
@@ -464,6 +497,7 @@
   {
     "id": "tkp-34",
     "category": "SOSIAL BUDAYA",
+    "difficulty": "menengah",
     "question": "Pengguna layanan memiliki keterbatasan bahasa Indonesia. Bagaimana Anda membantunya?",
     "options": [
       "Memintanya membawa penerjemah tanpa memberi informasi lain",
@@ -478,6 +512,7 @@
   {
     "id": "tkp-35",
     "category": "KOMUNIKASI",
+    "difficulty": "menengah",
     "question": "Anda berbeda pendapat dengan atasan mengenai metode kerja. Apa yang Anda lakukan?",
     "options": [
       "Menyampaikan keberatan dengan data dan alternatif secara sopan melalui jalur komunikasi yang tepat",
@@ -492,6 +527,7 @@
   {
     "id": "tkp-36",
     "category": "PELAYANAN PUBLIK",
+    "difficulty": "menengah",
     "question": "Seorang warga menyampaikan keluhan yang sama beberapa kali karena belum menerima kepastian. Apa yang Anda lakukan?",
     "options": [
       "Mengatakan bahwa keluhan sudah pernah disampaikan",
@@ -506,6 +542,7 @@
   {
     "id": "tkp-37",
     "category": "INTEGRITAS",
+    "difficulty": "menengah",
     "question": "Rekan meminta Anda menandatangani daftar hadir untuknya karena ia terlambat. Apa tindakan Anda?",
     "options": [
       "Menolak dan menyarankan rekan mencatat kehadiran sesuai kondisi sebenarnya",
@@ -520,6 +557,7 @@
   {
     "id": "tkp-38",
     "category": "KERJA SAMA",
+    "difficulty": "menengah",
     "question": "Anda menyelesaikan bagian pekerjaan lebih awal sementara tim masih mengejar tenggat. Apa yang Anda lakukan?",
     "options": [
       "Berhenti bekerja karena bagian Anda sudah selesai",
@@ -534,6 +572,7 @@
   {
     "id": "tkp-39",
     "category": "PROFESIONALISME",
+    "difficulty": "menengah",
     "question": "Anda menemukan kesalahan kecil dalam dokumen yang akan segera dikirim. Apa tindakan Anda?",
     "options": [
       "Membiarkannya karena kesalahan terlihat sepele",
@@ -548,6 +587,7 @@
   {
     "id": "tkp-40",
     "category": "TEKNOLOGI INFORMASI",
+    "difficulty": "menengah",
     "question": "Anda perlu bekerja di tempat umum dan mengakses dokumen kantor. Apa langkah yang tepat?",
     "options": [
       "Menggunakan Wi-Fi terbuka dan membiarkan layar tanpa pengawasan",
@@ -562,6 +602,7 @@
   {
     "id": "tkp-41",
     "category": "ORIENTASI HASIL",
+    "difficulty": "menengah",
     "question": "Target pekerjaan berubah setelah sebagian pekerjaan selesai. Apa respons Anda?",
     "options": [
       "Tetap menyelesaikan target lama tanpa bertanya",
@@ -576,6 +617,7 @@
   {
     "id": "tkp-42",
     "category": "PELAYANAN PUBLIK",
+    "difficulty": "menengah",
     "question": "Pemohon datang menjelang jam layanan berakhir dan masih ada beberapa orang mengantre. Apa yang Anda lakukan?",
     "options": [
       "Melayani hanya pemohon yang dikenal",
@@ -590,6 +632,7 @@
   {
     "id": "tkp-43",
     "category": "INTEGRITAS",
+    "difficulty": "menengah",
     "question": "Anda diminta mengubah tanggal surat agar tampak diterbitkan sebelum tenggat. Apa yang Anda lakukan?",
     "options": [
       "Mengubah tanggal sesuai permintaan agar proses tidak terhambat",
@@ -604,6 +647,7 @@
   {
     "id": "tkp-44",
     "category": "KERJA SAMA",
+    "difficulty": "menengah",
     "question": "Tim harus mengambil keputusan saat salah satu anggota kunci tidak dapat hadir. Apa yang Anda lakukan?",
     "options": [
       "Membatalkan semua pekerjaan tanpa memeriksa urgensi",
@@ -618,6 +662,7 @@
   {
     "id": "tkp-45",
     "category": "PROFESIONALISME",
+    "difficulty": "menengah",
     "question": "Anda merasa kelelahan sehingga berisiko membuat kesalahan pada tugas penting. Apa yang dilakukan?",
     "options": [
       "Menyembunyikan kondisi dan tetap mengirim hasil tanpa pemeriksaan",
@@ -632,6 +677,7 @@
   {
     "id": "tkp-46",
     "category": "SOSIAL BUDAYA",
+    "difficulty": "menengah",
     "question": "Dalam diskusi, pendapat pegawai junior terus terpotong oleh peserta lain. Apa tindakan Anda?",
     "options": [
       "Membiarkan karena peserta senior lebih berpengalaman",
@@ -646,6 +692,7 @@
   {
     "id": "tkp-47",
     "category": "KOMUNIKASI",
+    "difficulty": "menengah",
     "question": "Warga marah karena menerima informasi berbeda dari dua petugas. Apa yang Anda lakukan?",
     "options": [
       "Menyalahkan petugas yang tidak hadir",
@@ -660,6 +707,7 @@
   {
     "id": "tkp-48",
     "category": "ORIENTASI HASIL",
+    "difficulty": "menengah",
     "question": "Proses rutin di unit Anda sering menimbulkan pekerjaan ulang. Apa langkah yang tepat?",
     "options": [
       "Menerima keadaan karena sudah menjadi kebiasaan",
@@ -674,6 +722,7 @@
   {
     "id": "tkp-49",
     "category": "PELAYANAN PUBLIK",
+    "difficulty": "menengah",
     "question": "Seorang warga tidak puas karena permintaannya tidak dapat dipenuhi oleh kewenangan unit Anda. Apa yang Anda lakukan?",
     "options": [
       "Mengatakan bahwa itu bukan urusan unit Anda",
@@ -688,6 +737,7 @@
   {
     "id": "tkp-50",
     "category": "TANGGUNG JAWAB",
+    "difficulty": "menengah",
     "question": "Anda menerima tugas yang melibatkan data dari beberapa unit dan tenggat yang jelas. Bagaimana memastikan tugas selesai?",
     "options": [
       "Mengumpulkan data pada hari terakhir agar tidak merepotkan pihak lain",
@@ -702,6 +752,7 @@
   {
     "id": "tkp-51",
     "category": "PELAYANAN PUBLIK",
+    "difficulty": "sulit",
     "question": "Seorang warga meminta bantuan untuk urusan yang bukan kewenangan unit Anda. Apa tindakan terbaik?",
     "options": [
       "Menolak permintaan tanpa penjelasan agar antrean segera bergerak",
@@ -716,6 +767,7 @@
   {
     "id": "tkp-52",
     "category": "INTEGRITAS",
+    "difficulty": "sulit",
     "question": "Rekan kerja menawarkan hadiah setelah Anda membantu memproses dokumennya. Apa yang sebaiknya Anda lakukan?",
     "options": [
       "Menerima hadiah selama nilainya kecil",
@@ -730,6 +782,7 @@
   {
     "id": "tkp-53",
     "category": "SOSIAL BUDAYA",
+    "difficulty": "sulit",
     "question": "Seorang penyandang disabilitas datang untuk mengakses layanan, tetapi fasilitas yang tersedia kurang mendukung. Apa yang Anda lakukan?",
     "options": [
       "Meminta orang yang mendampinginya mengurus semua keperluan",
@@ -744,6 +797,7 @@
   {
     "id": "tkp-54",
     "category": "ORIENTASI HASIL",
+    "difficulty": "sulit",
     "question": "Anda menerima dua tugas penting dengan tenggat yang berdekatan dan sumber daya terbatas. Apa langkah awal yang paling tepat?",
     "options": [
       "Membandingkan urgensi, dampak, dan tenggat, lalu menyusun prioritas serta mengomunikasikannya kepada pihak terkait",
@@ -758,6 +812,7 @@
   {
     "id": "tkp-55",
     "category": "KEAMANAN INFORMASI",
+    "difficulty": "sulit",
     "question": "Anda hendak mengirim berkas berisi data pribadi kepada rekan kerja, tetapi alamat surelnya mirip dengan alamat penerima yang benar. Apa yang Anda lakukan?",
     "options": [
       "Mengirim berkas segera karena nama penerima terlihat benar",
@@ -772,6 +827,7 @@
   {
     "id": "tkp-56",
     "category": "KERJA SAMA",
+    "difficulty": "sulit",
     "question": "Dua anggota tim berbeda pendapat tentang cara menyelesaikan tugas dan diskusi mulai memanas. Apa yang Anda lakukan?",
     "options": [
       "Meminta salah satu anggota mengalah tanpa membahas alasannya",
@@ -786,6 +842,7 @@
   {
     "id": "tkp-57",
     "category": "TANGGUNG JAWAB",
+    "difficulty": "sulit",
     "question": "Anda menemukan bahwa laporan yang sudah diserahkan memuat satu angka yang salah. Apa tindakan Anda?",
     "options": [
       "Mengubah arsip sendiri tanpa memberi tahu penerima laporan",
@@ -800,6 +857,7 @@
   {
     "id": "tkp-58",
     "category": "ADAPTASI",
+    "difficulty": "sulit",
     "question": "Prosedur kerja berubah dan Anda belum memahami beberapa langkah baru. Apa yang sebaiknya dilakukan?",
     "options": [
       "Tetap menggunakan prosedur lama agar pekerjaan terasa lebih mudah",
@@ -814,6 +872,7 @@
   {
     "id": "tkp-59",
     "category": "KOMUNIKASI",
+    "difficulty": "sulit",
     "question": "Anda harus menjelaskan perubahan jadwal layanan kepada warga yang sudah datang. Bagaimana menyampaikannya?",
     "options": [
       "Mengumumkan perubahan dengan istilah teknis agar terdengar resmi",
@@ -828,6 +887,7 @@
   {
     "id": "tkp-60",
     "category": "PROFESIONALISME",
+    "difficulty": "sulit",
     "question": "Atasan memberi masukan bahwa hasil kerja Anda belum memenuhi standar. Apa respons yang tepat?",
     "options": [
       "Membela hasil kerja tanpa mendengarkan contoh kekurangannya",
@@ -842,6 +902,7 @@
   {
     "id": "tkp-61",
     "category": "PELAYANAN PUBLIK",
+    "difficulty": "sulit",
     "question": "Layanan daring sedang mengalami gangguan sementara dan warga membutuhkan informasi segera. Apa yang Anda lakukan?",
     "options": [
       "Menjelaskan gangguan secara terbuka, menyampaikan langkah alternatif resmi, dan memberi perkiraan pembaruan bila tersedia",
@@ -856,6 +917,7 @@
   {
     "id": "tkp-62",
     "category": "INTEGRITAS",
+    "difficulty": "sulit",
     "question": "Anda melihat rekan menggunakan fasilitas kantor untuk kepentingan pribadi secara berulang. Apa tindakan yang tepat?",
     "options": [
       "Ikut menggunakan fasilitas tersebut agar perlakuannya adil",
@@ -870,6 +932,7 @@
   {
     "id": "tkp-63",
     "category": "PENGENDALIAN DIRI",
+    "difficulty": "sulit",
     "question": "Warga menyampaikan keluhan dengan nada tinggi, sementara Anda sedang menghadapi antrean panjang. Apa respons terbaik?",
     "options": [
       "Membalas dengan nada tinggi agar percakapan segera berhenti",
@@ -884,6 +947,7 @@
   {
     "id": "tkp-64",
     "category": "KERJA SAMA",
+    "difficulty": "sulit",
     "question": "Anda menyelesaikan bagian tugas lebih cepat, sedangkan rekan satu tim masih menghadapi hambatan. Apa yang sebaiknya dilakukan?",
     "options": [
       "Menunggu tanpa memberi tahu tim bahwa pekerjaan Anda sudah selesai",
@@ -898,6 +962,7 @@
   {
     "id": "tkp-65",
     "category": "ORIENTASI HASIL",
+    "difficulty": "sulit",
     "question": "Setelah beberapa kali terjadi keterlambatan, tim ingin memperbaiki proses kerja. Apa langkah yang paling efektif?",
     "options": [
       "Mencari penyebab keterlambatan bersama, menetapkan perbaikan yang terukur, lalu mengevaluasi hasilnya",
@@ -912,6 +977,7 @@
   {
     "id": "tkp-66",
     "category": "KOMUNIKASI",
+    "difficulty": "sulit",
     "question": "Instruksi yang Anda terima masih memiliki bagian yang dapat ditafsirkan berbeda. Apa yang Anda lakukan sebelum mulai bekerja?",
     "options": [
       "Memilih tafsir yang paling mudah tanpa memberi tahu siapa pun",
@@ -926,6 +992,7 @@
   {
     "id": "tkp-67",
     "category": "KEAMANAN INFORMASI",
+    "difficulty": "sulit",
     "question": "Anda menerima tautan dokumen dari pengirim yang tidak dikenal dengan pesan bahwa dokumen harus dibuka segera. Apa yang Anda lakukan?",
     "options": [
       "Membuka tautan karena pesannya menyebut tenggat",
@@ -940,6 +1007,7 @@
   {
     "id": "tkp-68",
     "category": "SOSIAL BUDAYA",
+    "difficulty": "sulit",
     "question": "Rekan kerja baru memiliki kebiasaan dan latar belakang budaya berbeda dari mayoritas tim. Bagaimana Anda menyikapinya?",
     "options": [
       "Memintanya mengikuti semua kebiasaan mayoritas tanpa diskusi",
@@ -954,6 +1022,7 @@
   {
     "id": "tkp-69",
     "category": "TANGGUNG JAWAB",
+    "difficulty": "sulit",
     "question": "Anda mengetahui bahwa target mingguan kemungkinan tidak tercapai karena data dari pihak lain belum diterima. Apa yang dilakukan?",
     "options": [
       "Mengisi data yang belum diterima dengan perkiraan",
@@ -968,6 +1037,7 @@
   {
     "id": "tkp-70",
     "category": "PELAYANAN PUBLIK",
+    "difficulty": "sulit",
     "question": "Seorang pemohon kesulitan memahami istilah pada persyaratan layanan. Apa yang sebaiknya Anda lakukan?",
     "options": [
       "Memintanya membaca ulang persyaratan tanpa bantuan",
@@ -982,6 +1052,7 @@
   {
     "id": "tkp-71",
     "category": "PROFESIONALISME",
+    "difficulty": "sulit",
     "question": "Anda ditugaskan menggunakan aplikasi kerja yang belum pernah dipakai, sementara pelatihan belum tersedia. Apa langkah yang tepat?",
     "options": [
       "Meminta rekan memakai akun mereka untuk menyelesaikan tugas Anda",
@@ -996,6 +1067,7 @@
   {
     "id": "tkp-72",
     "category": "INTEGRITAS",
+    "difficulty": "sulit",
     "question": "Seorang kenalan meminta Anda memberi informasi internal yang belum diumumkan karena ia memiliki kepentingan dalam suatu proses. Apa yang Anda lakukan?",
     "options": [
       "Memberikan informasi jika kenalan berjanji tidak menyebarkannya",
@@ -1010,6 +1082,7 @@
   {
     "id": "tkp-73",
     "category": "PENGENDALIAN DIRI",
+    "difficulty": "sulit",
     "question": "Dalam rapat, usulan Anda tidak dipilih dan keputusan tim berbeda dari pandangan Anda. Apa respons yang tepat?",
     "options": [
       "Menerima keputusan bersama, menyampaikan risiko yang relevan secara objektif, lalu mendukung pelaksanaannya sesuai peran",
@@ -1024,6 +1097,7 @@
   {
     "id": "tkp-74",
     "category": "ORIENTASI HASIL",
+    "difficulty": "sulit",
     "question": "Anda mendapat tugas baru dengan hasil yang harus dicapai, tetapi cara pelaksanaannya belum ditentukan. Apa yang dilakukan?",
     "options": [
       "Menunggu instruksi rinci untuk setiap langkah",
@@ -1038,6 +1112,7 @@
   {
     "id": "tkp-75",
     "category": "KOMUNIKASI",
+    "difficulty": "sulit",
     "question": "Anda melihat informasi keliru tentang layanan instansi beredar di grup warga. Apa yang sebaiknya dilakukan?",
     "options": [
       "Membalas dengan kata-kata keras agar penyebar merasa jera",
@@ -1052,6 +1127,7 @@
   {
     "id": "tkp-76",
     "category": "KERJA SAMA",
+    "difficulty": "sulit",
     "question": "Anda dan rekan harus menyelesaikan pekerjaan lintas unit, tetapi masing-masing memiliki cara pencatatan berbeda. Apa yang dilakukan?",
     "options": [
       "Memaksakan format unit Anda tanpa membahas kebutuhan bersama",
@@ -1066,6 +1142,7 @@
   {
     "id": "tkp-77",
     "category": "SOSIAL BUDAYA",
+    "difficulty": "sulit",
     "question": "Dalam pelayanan, Anda menyadari bahasa yang Anda gunakan sulit dipahami sebagian warga. Apa tindakan terbaik?",
     "options": [
       "Tetap menggunakan istilah teknis agar penyampaian singkat",
@@ -1080,6 +1157,7 @@
   {
     "id": "tkp-78",
     "category": "TANGGUNG JAWAB",
+    "difficulty": "sulit",
     "question": "Anda menyadari prosedur pemeriksaan yang sedang digunakan tim memiliki langkah yang terlewat. Apa yang sebaiknya dilakukan?",
     "options": [
       "Menyampaikan temuan, memeriksa dampaknya, dan mengusulkan pemenuhan langkah yang terlewat sesuai prosedur",
@@ -1094,6 +1172,7 @@
   {
     "id": "tkp-79",
     "category": "PELAYANAN PUBLIK",
+    "difficulty": "sulit",
     "question": "Seorang warga kembali karena penjelasan sebelumnya belum menyelesaikan kendalanya. Apa respons yang tepat?",
     "options": [
       "Menyuruh warga mengulang semua proses dari awal tanpa memeriksa riwayatnya",
@@ -1108,6 +1187,7 @@
   {
     "id": "tkp-80",
     "category": "ADAPTASI",
+    "difficulty": "sulit",
     "question": "Kebijakan baru mengubah alur kerja yang sudah Anda kuasai. Bagaimana Anda menyikapinya?",
     "options": [
       "Mempertahankan cara lama sampai ada yang menegur",

@@ -306,6 +306,96 @@ form label { display: block; margin: 16px 0 8px; font-weight: 700; color: #4c586
 .admin-password-dialog .muted { margin: 0 0 18px; overflow-wrap: anywhere; }
 .admin-password-dialog .muted strong { color: var(--ink); }
 .admin-password-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 12px; }
+.admin-topbar { min-height: 82px; height: auto; gap: 16px; padding: 12px 0; }
+.admin-topbar-right { min-width: 0; }
+.admin-navigation { display: flex; align-items: center; flex-wrap: wrap; gap: 4px; padding: 5px; border: 1px solid var(--line); border-radius: 13px; background: var(--paper); }
+.admin-navigation a { padding: 9px 11px; border-radius: 9px; color: var(--muted); font-size: 11px; font-weight: 700; text-decoration: none; white-space: nowrap; }
+.admin-navigation a:hover, .admin-navigation a[aria-current="page"] { color: var(--violet); background: var(--violet-pale); }
+.admin-dashboard-view, .admin-bank-view { padding: 48px 0 64px; }
+.admin-welcome-banner { display: flex; align-items: center; justify-content: space-between; gap: 18px; margin-bottom: 27px; padding: 29px 32px; border: 1px solid #e8e7fb; border-radius: 21px; background: linear-gradient(118deg, #f0efff 0%, #fbfbff 60%, #e8e6ff 100%); }
+.admin-welcome-banner h1 { margin: 11px 0 7px; font: 800 29px "Manrope", sans-serif; letter-spacing: -1px; }
+.admin-welcome-banner .muted { margin: 0; }
+.admin-stat-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+.admin-stat-card { position: relative; min-height: 180px; padding: 24px; border: 1px solid var(--line); border-radius: 17px; background: var(--paper); box-shadow: 0 8px 26px #17203308; }
+.admin-stat-icon { display: grid; width: 41px; height: 41px; place-items: center; border-radius: 13px; font-size: 21px; }
+.user-stat-icon { color: #5d50cd; background: #eeecff; }
+.rating-stat-icon { color: #b87916; background: #fff3d9; }
+.admin-stat-card p { margin: 15px 0 4px; color: var(--muted); font-size: 12px; font-weight: 700; }
+.admin-stat-card > strong { display: block; color: var(--ink); font: 800 30px "Manrope", sans-serif; }
+.admin-stat-card small { display: block; margin-top: 5px; color: var(--muted); font-size: 11px; }
+.admin-quick-links { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin-top: 22px; }
+.admin-quick-link { display: flex; align-items: center; gap: 13px; padding: 17px; border: 1px solid var(--line); border-radius: 15px; background: var(--paper); color: var(--ink); text-decoration: none; transition: border-color .18s ease, transform .18s ease, box-shadow .18s ease; }
+.admin-quick-link:hover { transform: translateY(-2px); border-color: #c9c4ff; box-shadow: 0 8px 22px #1720330b; }
+.quick-link-icon { display: grid; flex: 0 0 40px; width: 40px; height: 40px; place-items: center; border-radius: 12px; background: var(--violet-pale); color: var(--violet); font-size: 20px; }
+.admin-quick-link > span:nth-child(2) { display: grid; gap: 4px; }
+.admin-quick-link strong { font-size: 12px; }
+.admin-quick-link small { color: var(--muted); font-size: 10px; }
+.quick-link-arrow { margin-left: auto; color: var(--violet); font-size: 18px; }
+.admin-bank-import-card, .admin-bank-list-card { margin-bottom: 20px; padding: 24px; border: 1px solid var(--line); border-radius: 17px; background: var(--paper); }
+.admin-bank-import-card .admin-users-heading, .admin-bank-list-card .admin-users-heading { margin-bottom: 12px; }
+.admin-bank-import-card .admin-users-heading h2, .admin-bank-list-card .admin-users-heading h2 { margin: 7px 0 0; font: 800 18px "Manrope", sans-serif; letter-spacing: -.5px; }
+.admin-bank-import-card > .muted { max-width: 780px; margin-bottom: 18px; font-size: 12px; }
+.bank-import-fields { display: grid; grid-template-columns: 1fr 1fr 1.4fr; gap: 14px; }
+.bank-import-fields label { display: block; margin: 0; color: #4c586c; font-size: 11px; font-weight: 700; }
+.bank-import-fields .form-input { margin-top: 8px; }
+.bank-file-label .form-input { padding: 9px; }
+.bank-file-preview { min-height: 18px; margin: 12px 0 5px; color: var(--muted); font-size: 11px; }
+.bank-json-guide { margin-top: 20px; padding: 14px 16px; border: 1px solid var(--line); border-radius: 12px; background: var(--canvas); }
+.bank-json-guide summary { color: var(--violet); cursor: pointer; font-size: 11px; font-weight: 700; }
+.bank-json-guide p { margin: 12px 0 8px; color: var(--muted); font-size: 11px; line-height: 1.6; }
+.bank-json-guide pre { overflow-x: auto; margin: 0; padding: 14px; border-radius: 9px; background: #20283a; color: #edf0f7; font-size: 10px; line-height: 1.65; }
+.admin-bank-counts { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 9px; margin: 18px 0; }
+.admin-bank-counts article { display: grid; gap: 6px; padding: 13px; border: 1px solid var(--line); border-radius: 11px; background: var(--canvas); }
+.admin-bank-counts span { color: var(--muted); font-size: 10px; }
+.admin-bank-counts strong { color: var(--ink); font: 800 18px "Manrope", sans-serif; }
+.admin-bank-controls { display: flex; align-items: flex-end; gap: 14px; margin-bottom: 12px; }
+.admin-bank-controls .admin-user-filter { width: min(320px, 36%); }
+.admin-bank-controls .form-input { height: 40px; }
+.bank-results-count { margin: 0 0 11px auto; color: var(--muted); font-size: 10px; white-space: nowrap; }
+.admin-bank-table { width: 100%; min-width: 780px; border-collapse: collapse; text-align: left; }
+.admin-bank-table th, .admin-bank-table td { padding: 12px 11px; border-bottom: 1px solid #f0f1f5; font-size: 11px; vertical-align: top; }
+.admin-bank-table th { color: #8c95a4; font-size: 9px; font-weight: 700; letter-spacing: .5px; text-transform: uppercase; }
+.admin-bank-table td { color: #4c586c; overflow-wrap: anywhere; }
+.admin-bank-table tbody tr:last-child td { border-bottom: 0; }
+.admin-bank-table details summary { max-width: 460px; color: var(--ink); cursor: pointer; font-weight: 600; line-height: 1.55; }
+.bank-question-detail { padding: 8px 10px; color: var(--muted); font-size: 10px; line-height: 1.55; }
+.bank-question-detail p { margin: 7px 0 0; }
+.bank-difficulty { font-weight: 700; text-transform: capitalize; }
+.bank-difficulty-mudah { color: #25835b !important; }
+.bank-difficulty-menengah { color: #a76b13 !important; }
+.bank-difficulty-sulit { color: #c34f51 !important; }
+.admin-bank-pagination { display: flex; align-items: center; justify-content: flex-end; gap: 10px; margin-top: 15px; }
+.admin-bank-pagination .button { padding: 8px 11px; font-size: 10px; }
+.admin-bank-pagination .button:disabled { cursor: not-allowed; opacity: .5; }
+.admin-bank-pagination span { color: var(--muted); font-size: 10px; }
+.admin-figural-card { margin-bottom: 20px; padding: 24px; border: 1px solid var(--line); border-radius: 17px; background: var(--paper); }
+.admin-figural-card .admin-users-heading { margin-bottom: 10px; }
+.admin-figural-card .admin-users-heading h2 { margin: 7px 0 0; font: 800 18px "Manrope", sans-serif; letter-spacing: -.5px; }
+.admin-figural-card > .muted { max-width: 760px; margin-bottom: 18px; font-size: 12px; }
+.figural-question-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 13px; }
+.figural-question-fields label, .figural-upload-label { display: block; margin: 0; color: #4c586c; font-size: 11px; font-weight: 700; }
+.figural-question-fields .form-input, .figural-upload-label .form-input { margin-top: 8px; }
+.figural-wide-field { grid-column: 1 / -1; }
+.figural-textarea { height: auto; min-height: 84px; padding: 11px 13px; resize: vertical; line-height: 1.5; }
+.figural-upload-label { margin-top: 16px; }
+.figural-upload-label .form-input, .figural-option-upload .form-input { height: auto; min-height: 40px; padding: 8px; }
+.figural-image-preview { display: grid; min-height: 80px; place-items: center; margin-top: 10px; padding: 10px; border: 1px dashed var(--line); border-radius: 11px; background: var(--canvas); }
+.figural-image-preview img { display: block; max-width: min(100%, 520px); max-height: 260px; object-fit: contain; }
+.figural-options-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 20px 0 10px; color: var(--ink); font-size: 12px; }
+.figural-options-heading span { color: var(--muted); font-size: 10px; font-weight: 500; }
+.figural-options-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; }
+.figural-option-upload { display: grid; align-content: start; gap: 8px; min-width: 0; padding: 11px; border: 1px solid var(--line); border-radius: 11px; color: #4c586c; font-size: 10px; }
+.figural-option-upload .form-input { width: 100%; padding: 7px; font-size: 9px; }
+.figural-option-preview { display: grid; min-height: 68px; place-items: center; padding: 6px; border-radius: 8px; background: var(--canvas); }
+.figural-option-preview img { display: block; max-width: 100%; max-height: 100px; object-fit: contain; }
+.figural-answer-fields { margin-top: 16px; }
+.figural-upload-note { margin: 12px 0 6px; color: var(--muted); font-size: 10px; line-height: 1.6; }
+.bank-figural-thumbnail { display: block; max-width: min(100%, 280px); max-height: 150px; margin: 10px 0 0; object-fit: contain; border-radius: 8px; background: var(--canvas); }
+.bank-figural-option-thumbnails { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 9px; }
+.bank-figural-option-thumbnails img { width: 72px; height: 60px; padding: 4px; object-fit: contain; border: 1px solid var(--line); border-radius: 7px; background: var(--paper); }
+.figural-image { display: block; width: auto; max-width: min(100%, 760px); max-height: 360px; margin: 0 auto; object-fit: contain; border-radius: 8px; }
+.answer-content .figural-image { width: min(100%, 220px); max-height: 110px; margin: 0; }
+.review-figural-image { max-width: min(100%, 360px); max-height: 220px; margin: 0; }
 .dashboard-view { padding: 58px 18px 70px; }
 .welcome-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 34px; }
 .welcome-row h1 { margin: 14px 0 8px; font-size: 31px; letter-spacing: -1.2px; }
@@ -590,6 +680,16 @@ form label { display: block; margin: 16px 0 8px; font-weight: 700; color: #4c586
 .toast { position: fixed; z-index: 20; left: 50%; bottom: 24px; transform: translateX(-50%); padding: 12px 17px; border-radius: 9px; background: #263248; color: white; font-size: 11px; box-shadow: 0 7px 24px #17203333; }
 @media (max-width: 800px) {
   .app-shell { width: min(100% - 34px, 620px); }
+  .admin-topbar { align-items: flex-start; flex-wrap: wrap; }
+  .admin-topbar-right { width: 100%; justify-content: space-between; flex-wrap: wrap; }
+  .admin-dashboard-view, .admin-bank-view { padding: 37px 0 48px; }
+  .bank-import-fields { grid-template-columns: 1fr 1fr; }
+  .bank-file-label { grid-column: 1 / -1; }
+  .admin-bank-counts { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .figural-options-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .admin-bank-controls { align-items: stretch; flex-wrap: wrap; }
+  .admin-bank-controls .admin-user-filter { width: calc(50% - 7px); }
+  .bank-results-count { width: 100%; margin: 0; }
   .landing-hero { grid-template-columns: 1fr; gap: 8px; padding: 37px 32px 28px; }
   .landing-hero-art { min-height: 250px; }
   .landing-about { padding-top: 45px; }
@@ -634,6 +734,26 @@ form label { display: block; margin: 16px 0 8px; font-weight: 700; color: #4c586
   .app-shell { width: calc(100% - 28px); }
   .landing-whatsapp-button { right: 16px; bottom: 16px; }
   .topbar { height: 66px; }
+  .admin-topbar { height: auto; min-height: 0; }
+  .admin-topbar-right { align-items: flex-start; }
+  .admin-navigation { max-width: 100%; gap: 2px; padding: 3px; }
+  .admin-navigation a { padding: 8px 7px; font-size: 9px; }
+  .admin-dashboard-view, .admin-bank-view { padding: 28px 0 40px; }
+  .admin-welcome-banner { padding: 22px 18px; }
+  .admin-welcome-banner h1 { font-size: 23px; }
+  .admin-welcome-banner .welcome-icon { flex: 0 0 40px; }
+  .admin-stat-grid, .admin-quick-links { grid-template-columns: 1fr; gap: 11px; }
+  .admin-stat-card { min-height: 158px; padding: 19px; }
+  .admin-bank-import-card, .admin-bank-list-card { padding: 18px 14px; }
+  .admin-figural-card { padding: 18px 14px; }
+  .bank-import-fields { grid-template-columns: 1fr; gap: 10px; }
+  .bank-file-label { grid-column: auto; }
+  .admin-bank-counts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .figural-question-fields { grid-template-columns: 1fr; }
+  .figural-wide-field { grid-column: auto; }
+  .figural-options-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .admin-bank-controls { flex-direction: column; gap: 8px; }
+  .admin-bank-controls .admin-user-filter { width: 100%; }
   .brand { font-size: 18px; }
   .brand-logo { width: 140px; height: 40px; }
   .brand-mark { width: 31px; height: 31px; }

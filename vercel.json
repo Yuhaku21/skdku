@@ -1,5 +1,8 @@
 {
   "rewrites": [
-    { "source": "/admin-register", "destination": "/admin-register.html" }
+    { "source": "/admin-login", "destination": "/admin-register.html" },
+    { "source": "/admin-register", "destination": "/admin-register.html" },
+    { "source": "/admin", "destination": "/admin.html" },
+    { "source": "/bank-soal", "destination": "/bank-soal.html" }
   ]
 }

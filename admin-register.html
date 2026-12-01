@@ -14,11 +14,18 @@
   </head>
   <body>
     <div class="app-shell">
-      <header class="topbar">
+      <header class="topbar admin-topbar">
         <a class="brand" href="/" aria-label="SKDKU beranda">
           <img class="brand-logo" src="/logo_skd.png" alt="SKDKU" />
         </a>
-        <a class="button button-quiet" href="/">Kembali ke beranda</a>
+        <div class="topbar-right admin-topbar-right">
+          <nav id="admin-navigation" class="admin-navigation hidden" aria-label="Navigasi admin">
+            <a href="/admin">Dashboard</a>
+            <a href="/admin-register" aria-current="page">Admin Register</a>
+            <a href="/bank-soal">Bank Soal</a>
+          </nav>
+          <a class="button button-quiet" href="/">Kembali ke beranda</a>
+        </div>
       </header>
       <main>
         <section class="auth-view admin-auth-view">

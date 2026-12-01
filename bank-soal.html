@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#f5f7fb" />
+    <meta name="robots" content="noindex, nofollow" />
+    <link rel="icon" type="image/png" href="/favicon.png" />
+    <title>Bank Soal — Admin SKDKU</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <div class="app-shell">
+      <header class="topbar admin-topbar">
+        <a class="brand" href="/" aria-label="SKDKU beranda">
+          <img class="brand-logo" src="/logo_skd.png" alt="SKDKU" />
+        </a>
+        <div class="topbar-right admin-topbar-right">
+          <nav class="admin-navigation" aria-label="Navigasi admin">
+            <a href="/admin">Dashboard</a>
+            <a href="/admin-register">Admin Register</a>
+            <a href="/bank-soal" aria-current="page">Bank Soal</a>
+          </nav>
+          <button class="button button-quiet" id="admin-logout-button" type="button">Keluar</button>
+        </div>
+      </header>
+      <main class="admin-bank-view">
+        <section class="admin-welcome-banner">
+          <div>
+            <span class="section-kicker">PENGELOLAAN SOAL</span>
+            <h1>Bank Soal</h1>
+            <p class="muted">Impor soal dari file JSON untuk tryout TIU, TKP, TWK, atau Simulasi CAT.</p>
+          </div>
+          <div class="welcome-icon" aria-hidden="true">▤</div>
+        </section>
+        <section class="admin-bank-import-card">
+          <div class="admin-users-heading">
+            <div><span class="section-kicker">IMPOR BANK</span><h2>Tambahkan soal dari JSON</h2></div>
+          </div>
+          <p class="muted">Soal yang diimpor akan tersimpan di database dan langsung tersedia untuk sesi baru. Setiap soal wajib memiliki tingkat <strong>mudah</strong>, <strong>menengah</strong>, atau <strong>sulit</strong>. Tingkat dipakai untuk tryout reguler; pada Simulasi CAT label tetap disimpan sebagai informasi.</p>
+          <form id="bank-import-form">
+            <div class="bank-import-fields">
+              <label>Tujuan bank
+                <select id="bank-collection" class="form-input" required>
+                  <option value="tryout">Tryout reguler</option>
+                  <option value="cat">Simulasi CAT</option>
+                </select>
+              </label>
+              <label>Kategori soal
+                <select id="bank-subject" class="form-input" required>
+                  <option value="TIU">TIU</option>
+                  <option value="TKP">TKP</option>
+                  <option value="TWK">TWK</option>
+                </select>
+              </label>
+              <label>Tingkat soal
+                <select id="bank-difficulty" class="form-input">
+                  <option value="json">Ikuti label di JSON</option>
+                  <option value="mudah">Mudah</option>
+                  <option value="menengah">Menengah</option>
+                  <option value="sulit">Sulit</option>
+                </select>
+              </label>
+              <label class="bank-file-label">File bank soal (.json)
+                <input id="bank-json-file" class="form-input" type="file" accept=".json,application/json" required />
+              </label>
+            </div>
+            <p id="bank-file-preview" class="bank-file-preview" aria-live="polite">Pilih file JSON (maksimal 1 MB dan 300 soal per impor).</p>
+            <p id="bank-import-message" class="form-message" aria-live="polite"></p>
+            <button id="bank-import-button" class="button button-primary" type="submit">Impor soal</button>
+          </form>
+          <details class="bank-json-guide">
+            <summary>Lihat format JSON yang didukung</summary>
+            <p>Gunakan array soal seperti contoh berikut. Nilai <code>answer</code> menggunakan indeks mulai dari 0 (0 berarti pilihan pertama). Untuk soal figural TIU, field <code>figureSequence</code> dan <code>figureOptions</code> dapat disertakan.</p>
+            <pre><code>[
+  {
+    "id": "tiu-ai-001",
+    "category": "PENALARAN NUMERIK",
+    "difficulty": "mudah",
+    "question": "Berapakah hasil 12 + 8?",
+    "options": ["18", "19", "20", "21", "22"],
+    "answer": 2,
+    "explanation": "12 + 8 = 20."
+  }
+]</code></pre>
+          </details>
+        </section>
+        <section class="admin-figural-card">
+          <div class="admin-users-heading">
+            <div><span class="section-kicker">SOAL BERGAMBAR</span><h2>Tambahkan satu soal TIU figural</h2></div>
+          </div>
+          <p class="muted">Isi teks soal dan penjelasan, lalu unggah satu gambar soal dan lima gambar opsi. Gambar akan dikompres ke WebP sebelum disimpan.</p>
+          <form id="figural-question-form">
+            <div class="figural-question-fields">
+              <label for="figural-question-id">ID soal
+                <input id="figural-question-id" class="form-input" maxlength="80" pattern="[A-Za-z0-9._\-]+" placeholder="tiu-fig-001" required />
+              </label>
+              <label for="figural-question-difficulty">Tingkat kesulitan
+                <select id="figural-question-difficulty" class="form-input" required>
+                  <option value="mudah">Mudah</option>
+                  <option value="menengah">Menengah</option>
+                  <option value="sulit">Sulit</option>
+                </select>
+              </label>
+              <label class="figural-wide-field" for="figural-question-text">Teks soal
+                <textarea id="figural-question-text" class="form-input figural-textarea" maxlength="5000" placeholder="Contoh: Perhatikan pola gambar berikut. Gambar apakah yang melanjutkan pola?" required></textarea>
+              </label>
+            </div>
+            <label class="figural-upload-label" for="figural-question-image">Gambar soal
+              <input id="figural-question-image" class="form-input" type="file" accept="image/png,image/jpeg,image/webp" required />
+            </label>
+            <div class="figural-image-preview hidden" id="figural-question-preview-wrap">
+              <img id="figural-question-preview" alt="Pratinjau gambar soal figural" />
+            </div>
+            <div class="figural-options-heading">
+              <strong>Gambar pilihan jawaban</strong>
+              <span>Lima gambar diperlukan</span>
+            </div>
+            <div class="figural-options-grid">
+              <label class="figural-option-upload" for="figural-option-image-0">
+                <strong>Opsi A</strong>
+                <input id="figural-option-image-0" class="form-input" type="file" accept="image/png,image/jpeg,image/webp" data-figural-option="0" required />
+                <span class="figural-option-preview hidden"><img alt="Pratinjau gambar opsi A" /></span>
+              </label>
+              <label class="figural-option-upload" for="figural-option-image-1">
+                <strong>Opsi B</strong>
+                <input id="figural-option-image-1" class="form-input" type="file" accept="image/png,image/jpeg,image/webp" data-figural-option="1" required />
+                <span class="figural-option-preview hidden"><img alt="Pratinjau gambar opsi B" /></span>
+              </label>
+              <label class="figural-option-upload" for="figural-option-image-2">
+                <strong>Opsi C</strong>
+                <input id="figural-option-image-2" class="form-input" type="file" accept="image/png,image/jpeg,image/webp" data-figural-option="2" required />
+                <span class="figural-option-preview hidden"><img alt="Pratinjau gambar opsi C" /></span>
+              </label>
+              <label class="figural-option-upload" for="figural-option-image-3">
+                <strong>Opsi D</strong>
+                <input id="figural-option-image-3" class="form-input" type="file" accept="image/png,image/jpeg,image/webp" data-figural-option="3" required />
+                <span class="figural-option-preview hidden"><img alt="Pratinjau gambar opsi D" /></span>
+              </label>
+              <label class="figural-option-upload" for="figural-option-image-4">
+                <strong>Opsi E</strong>
+                <input id="figural-option-image-4" class="form-input" type="file" accept="image/png,image/jpeg,image/webp" data-figural-option="4" required />
+                <span class="figural-option-preview hidden"><img alt="Pratinjau gambar opsi E" /></span>
+              </label>
+            </div>
+            <div class="figural-question-fields figural-answer-fields">
+              <label for="figural-answer">Kunci jawaban
+                <select id="figural-answer" class="form-input" required>
+                  <option value="0">A</option>
+                  <option value="1">B</option>
+                  <option value="2">C</option>
+                  <option value="3">D</option>
+                  <option value="4">E</option>
+                </select>
+              </label>
+              <label class="figural-wide-field" for="figural-explanation">Penjelasan teks
+                <textarea id="figural-explanation" class="form-input figural-textarea" maxlength="5000" placeholder="Jelaskan pola atau alasan jawaban yang benar." required></textarea>
+              </label>
+            </div>
+            <p class="figural-upload-note">Maksimal 10 MB per file sebelum kompresi dan 120 KB per gambar setelah kompresi. Gambar disimpan dalam format WebP.</p>
+            <p id="figural-question-message" class="form-message" aria-live="polite"></p>
+            <button id="figural-question-submit" class="button button-primary" type="submit">Simpan soal figural</button>
+          </form>
+        </section>
+        <section class="admin-bank-list-card">
+          <div class="admin-users-heading">
+            <div><span class="section-kicker">DAFTAR SOAL</span><h2>Bank <span id="bank-list-subject">TIU</span></h2></div>
+            <button id="bank-refresh-button" class="button button-outline" type="button">Muat ulang</button>
+          </div>
+          <div class="admin-bank-counts">
+            <article><span>Total soal</span><strong id="bank-total-count">—</strong></article>
+            <article><span>Soal diimpor</span><strong id="bank-uploaded-count">—</strong></article>
+            <article><span>Mudah</span><strong id="bank-easy-count">—</strong></article>
+            <article><span>Menengah</span><strong id="bank-medium-count">—</strong></article>
+            <article><span>Sulit</span><strong id="bank-hard-count">—</strong></article>
+          </div>
+          <div class="admin-bank-controls">
+            <label class="admin-user-filter">Cari soal
+              <input id="bank-search" class="form-input" type="search" placeholder="Cari ID, kategori, atau isi soal..." autocomplete="off" />
+            </label>
+            <label class="admin-user-filter">Filter tingkat
+              <select id="bank-difficulty-filter" class="form-input">
+                <option value="">Semua tingkat</option>
+                <option value="mudah">Mudah</option>
+                <option value="menengah">Menengah</option>
+                <option value="sulit">Sulit</option>
+              </select>
+            </label>
+            <span id="bank-results-count" class="bank-results-count" aria-live="polite">Memuat bank soal...</span>
+          </div>
+          <p id="bank-list-message" class="form-message" aria-live="polite"></p>
+          <div class="admin-table-wrap">
+            <table class="admin-bank-table">
+              <thead><tr><th>ID</th><th>Soal</th><th>Kategori</th><th>Tingkat</th><th>Sumber</th></tr></thead>
+              <tbody id="bank-questions-body">
+                <tr><td colspan="5" class="admin-users-empty">Memuat bank soal...</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="admin-bank-pagination" aria-label="Navigasi bank soal">
+            <button id="bank-prev-page" class="button button-outline" type="button" disabled>Sebelumnya</button>
+            <span id="bank-page-info">Halaman 1</span>
+            <button id="bank-next-page" class="button button-outline" type="button" disabled>Berikutnya</button>
+          </div>
+        </section>
+      </main>
+      <footer class="footer"><span>© 2026 Ruang SKD</span><span>Konten soal dikelola admin SKDKU.</span></footer>
+    </div>
+    <script src="/bank-soal.js"></script>
+  </body>
+</html>

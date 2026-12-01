@@ -170,6 +170,26 @@ test("XP thresholds grant 10 below 70 and 50 at or above 70", () => {
   assert.equal(getXpForScore(100), 50);
 });
 
+test("tryout banks have unique IDs and complete difficulty labels", () => {
+  for (const [subject, questions] of Object.entries({
+    TIU: tiuQuestions,
+    TKP: tkpQuestions,
+    TWK: twkQuestions
+  })) {
+    const ids = new Set();
+    for (const question of questions) {
+      assert.equal(typeof question.id, "string", `${subject} question ID must be text`);
+      assert.equal(ids.has(question.id), false, `${subject} question ID must be unique`);
+      assert.equal(typeof question.category, "string", `${question.id} needs a category`);
+      assert.ok(["mudah", "menengah", "sulit"].includes(question.difficulty), `${question.id} needs a valid difficulty`);
+      assert.ok(Array.isArray(question.options) && question.options.length >= 2, `${question.id} needs answer options`);
+      assert.ok(Number.isSafeInteger(question.answer) && question.answer >= 0 && question.answer < question.options.length, `${question.id} needs a valid answer index`);
+      assert.equal(typeof question.explanation, "string", `${question.id} needs an explanation`);
+      ids.add(question.id);
+    }
+  }
+});
+
 test("rank boundaries and maximum rank use the configured XP thresholds", () => {
   assert.equal(getRankProgress(499).currentRank.name, "Rookie");
   assert.equal(getRankProgress(500).currentRank.name, "Explorer");
@@ -235,10 +255,37 @@ test("a CAT result normalized to 69 earns 10 XP", async () => {
   assert.equal(hashFor("ruangskd:xp:totals").get(EMAIL), "10");
 });
 
+test("the server requires and verifies the selected question difficulty", async () => {
+  const missingDifficulty = await callHandler(tryoutHandler, "POST", {
+    action: "start",
+    test: "TIU",
+    questions: questionRefs()
+  });
+  assert.equal(missingDifficulty.status, 400);
+
+  const mismatchedDifficulty = await callHandler(tryoutHandler, "POST", {
+    action: "start",
+    test: "TIU",
+    difficulty: "sulit",
+    questions: questionRefs()
+  });
+  assert.equal(mismatchedDifficulty.status, 400);
+
+  const matchingDifficulty = await callHandler(tryoutHandler, "POST", {
+    action: "start",
+    test: "TIU",
+    difficulty: "mudah",
+    questions: questionRefs()
+  });
+  assert.equal(matchingDifficulty.status, 200);
+  assert.equal(matchingDifficulty.body.difficulty, "mudah");
+});
+
 test("server issues results, ignores client score fields, and awards a result only once", async () => {
   const start = await callHandler(tryoutHandler, "POST", {
     action: "start",
     test: "TIU",
+    difficulty: "mudah",
     questions: questionRefs()
   });
   assert.equal(start.status, 200);
@@ -269,6 +316,7 @@ test("new completed sessions earn XP while an empty result is rejected", async (
   const firstStart = await callHandler(tryoutHandler, "POST", {
     action: "start",
     test: "TIU",
+    difficulty: "mudah",
     questions: questionRefs()
   });
   const empty = await callHandler(tryoutHandler, "POST", {
@@ -282,6 +330,7 @@ test("new completed sessions earn XP while an empty result is rejected", async (
   const secondStart = await callHandler(tryoutHandler, "POST", {
     action: "start",
     test: "TIU",
+    difficulty: "mudah",
     questions: questionRefs()
   });
   const completed = await callHandler(tryoutHandler, "POST", {
@@ -299,6 +348,7 @@ test("rank endpoint returns total XP, progress, and recent award history", async
   const start = await callHandler(tryoutHandler, "POST", {
     action: "start",
     test: "TIU",
+    difficulty: "mudah",
     questions: questionRefs()
   });
   await callHandler(tryoutHandler, "POST", {
@@ -319,6 +369,7 @@ test("a completed tryout crossing a rank threshold reports the rank-up", async (
   const start = await callHandler(tryoutHandler, "POST", {
     action: "start",
     test: "TIU",
+    difficulty: "mudah",
     questions: questionRefs()
   });
   const completed = await callHandler(tryoutHandler, "POST", {

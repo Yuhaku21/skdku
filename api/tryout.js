@@ -2,6 +2,7 @@ const crypto = require("node:crypto");
 const { getSession } = require("../lib/session");
 const { redisCommand } = require("../lib/redis");
 const { sendJson } = require("../lib/http");
+const { getQuestionBank } = require("../lib/question-bank");
 const { calculateTryoutResult, getRankProgress, getXpForScore } = require("../lib/rank-xp");
 
 const USERS_KEY = "ruangskd:users";
@@ -12,17 +13,9 @@ const TRYOUT_RESULTS_KEY = "ruangskd:tryouts:results";
 const ATTEMPT_PREFIX = "ruangskd:tryouts:attempt:";
 const ATTEMPT_TTL_SECONDS = 3 * 60 * 60;
 const MAX_BODY_BYTES = 8192;
+const QUESTION_DIFFICULTY_LEVELS = ["mudah", "menengah", "sulit"];
 const CAT_COUNTS = { TWK: 30, TIU: 35, TKP: 45 };
 const CAT_TOTAL_COUNT = Object.values(CAT_COUNTS).reduce((total, count) => total + count, 0);
-const QUESTION_BANKS = {
-  TIU: require("../question.json"),
-  TKP: require("../tkp.json"),
-  TWK: require("../twk.json")
-};
-const QUESTION_MAPS = Object.fromEntries(Object.entries(QUESTION_BANKS).map(([test, questions]) => [
-  test,
-  new Map(questions.map((question) => [question.id, question]))
-]));
 const SAVE_RESULT_AND_XP_SCRIPT = [
   "local existing = redis.call('HGET', KEYS[1], ARGV[1])",
   "if existing then",
@@ -99,14 +92,14 @@ function allowedQuestionCount(test, validity, count) {
   return validity === "forever" && [10, 30, 50].includes(count);
 }
 
-function buildAttemptQuestions(test, submittedQuestions) {
+async function buildAttemptQuestions(test, submittedQuestions, difficulty = null) {
   if (!Array.isArray(submittedQuestions) || !submittedQuestions.length
     || submittedQuestions.length > CAT_TOTAL_COUNT) {
     throw inputError("Jumlah soal tryout tidak valid.");
   }
   const seen = new Set();
   const counts = { TWK: 0, TIU: 0, TKP: 0 };
-  const questions = submittedQuestions.map((reference) => {
+  const references = submittedQuestions.map((reference) => {
     if (!isRecord(reference) || typeof reference.id !== "string" || !reference.id
       || !["TIU", "TKP", "TWK"].includes(reference.test)) {
       throw inputError("Referensi soal tryout tidak valid.");
@@ -117,10 +110,20 @@ function buildAttemptQuestions(test, submittedQuestions) {
     const uniqueId = `${reference.test}:${reference.id}`;
     if (seen.has(uniqueId)) throw inputError("Tryout tidak boleh memuat soal yang sama dua kali.");
     seen.add(uniqueId);
-    const question = QUESTION_MAPS[reference.test].get(reference.id);
-    if (!question || !Array.isArray(question.options) || !Number.isSafeInteger(question.answer)
+    return reference;
+  });
+  const collection = test === "CAT" ? "cat" : "tryout";
+  const questionMaps = new Map(await Promise.all([...new Set(references.map((reference) => reference.test))]
+    .map(async (subject) => [subject, new Map(
+      (await getQuestionBank(collection, subject)).map((question) => [question.id, question])
+    )])));
+  const questions = references.map((reference) => {
+    const question = questionMaps.get(reference.test).get(reference.id);
+    if (!question || !QUESTION_DIFFICULTY_LEVELS.includes(question.difficulty)
+      || (difficulty && question.difficulty !== difficulty)
+      || !Array.isArray(question.options) || !Number.isSafeInteger(question.answer)
       || question.answer < 0 || question.answer >= question.options.length) {
-      throw inputError("Soal tryout tidak ditemukan atau tidak valid.");
+      throw inputError("Soal tryout tidak ditemukan atau label kesulitannya tidak sesuai.");
     }
     if (test === "CAT" && reference.test === "TIU"
       && (question.category === "PENALARAN FIGURAL"
@@ -189,7 +192,13 @@ async function startAttempt(payload, email, account) {
   if (!["TIU", "TKP", "TWK", "CAT"].includes(payload.test)) {
     throw inputError("Jenis tryout tidak valid.");
   }
-  const questions = buildAttemptQuestions(payload.test, payload.questions);
+  const needsSelectedDifficulty = payload.test !== "CAT" && account.validity === "forever";
+  const difficulty = needsSelectedDifficulty ? payload.difficulty : null;
+  if ((needsSelectedDifficulty && !QUESTION_DIFFICULTY_LEVELS.includes(difficulty))
+    || (!needsSelectedDifficulty && payload.difficulty !== undefined)) {
+    throw inputError("Tingkat kesulitan tryout tidak sesuai dengan pilihan atau paket akun.");
+  }
+  const questions = await buildAttemptQuestions(payload.test, payload.questions, difficulty);
   if (!allowedQuestionCount(payload.test, account.validity, questions.length)) {
     throw inputError("Jumlah soal tidak sesuai dengan paket akun.", 403);
   }
@@ -197,6 +206,7 @@ async function startAttempt(payload, email, account) {
   const attempt = {
     email,
     test: payload.test,
+    difficulty,
     questions,
     startedAt: Date.now()
   };
@@ -209,7 +219,7 @@ async function startAttempt(payload, email, account) {
     "NX"
   ]);
   if (stored !== "OK") throw new Error("Sesi tryout tidak dapat disimpan.");
-  return { success: true, attemptId };
+  return { success: true, attemptId, difficulty };
 }
 
 async function completeAttempt(payload, email, account) {

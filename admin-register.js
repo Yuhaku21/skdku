@@ -26,14 +26,9 @@ function showAdminPanel(user) {
   $("admin-login-panel").classList.add("hidden");
   $("admin-dashboard").classList.remove("hidden");
   $("admin-users-section").classList.remove("hidden");
+  $("admin-navigation").classList.remove("hidden");
   $("admin-welcome").textContent = `Login sebagai ${user.username}. Buat akun dan berikan kredensialnya kepada pengguna dengan aman.`;
   loadUserAccounts();
-}
-
-function showAdminLogin() {
-  $("admin-dashboard").classList.add("hidden");
-  $("admin-users-section").classList.add("hidden");
-  $("admin-login-panel").classList.remove("hidden");
 }
 
 function formatAccountValidity(user) {
@@ -250,8 +245,8 @@ async function handleAdminLogin(event) {
       username: $("admin-username").value.trim(),
       password: $("admin-password").value
     });
-    showAdminPanel(result.user);
-    $("admin-password").value = "";
+    if (!result.user || result.user.role !== "admin") throw new Error("Server tidak mengembalikan sesi admin yang valid.");
+    window.location.assign("/admin");
   } catch (error) {
     message.textContent = error.message || "Login admin gagal.";
   }
@@ -286,7 +281,17 @@ async function restoreAdminSession() {
   try {
     const response = await fetch("/api/auth", { cache: "no-store" });
     const result = await readJson(response);
-    if (result.user && result.user.role === "admin") showAdminPanel(result.user);
+    if (result.user && result.user.role === "admin") {
+      if (window.location.pathname === "/admin-login") {
+        window.location.replace("/admin");
+        return;
+      }
+      showAdminPanel(result.user);
+      return;
+    }
+    if (window.location.pathname === "/admin-register") {
+      window.location.replace("/admin-login");
+    }
   } catch (error) {
     $("admin-login-message").textContent = error.message || "Status admin tidak dapat diperiksa.";
   }
@@ -310,7 +315,7 @@ function initializeAdminPage() {
   $("admin-logout-button").addEventListener("click", async () => {
     try {
       await sendAuthRequest({ action: "logout" });
-      showAdminLogin();
+      window.location.assign("/admin-login");
     } catch (error) {
       $("create-user-message").textContent = error.message || "Logout admin gagal.";
     }

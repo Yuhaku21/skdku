@@ -13,10 +13,16 @@ const STORAGE = {
   activityTotals: "ruangskd.activityTotals.v1"
 };
 const DIFFICULTIES = {
-  mudah: { questionCount: 10, durationSeconds: 10 * 60 },
-  menengah: { questionCount: 30, durationSeconds: 30 * 60 },
-  sulit: { questionCount: 50, durationSeconds: 50 * 60 }
+  mudah: { questionCount: 10, durationSeconds: 12 * 60 },
+  menengah: { questionCount: 30, durationSeconds: 32 * 60 },
+  sulit: { questionCount: 50, durationSeconds: 52 * 60 }
 };
+const QUESTION_DIFFICULTY_MIX = {
+  mudah: { mudah: 8, menengah: 2 },
+  menengah: { mudah: 6, menengah: 18, sulit: 6 },
+  sulit: { mudah: 5, menengah: 15, sulit: 30 }
+};
+const QUESTION_DIFFICULTY_LEVELS = ["mudah", "menengah", "sulit"];
 const CAT_CONFIG = {
   durationSeconds: 100 * 60,
   questionCounts: { TWK: 30, TIU: 35, TKP: 45 },
@@ -369,16 +375,19 @@ function updateSessionOptions() {
     return;
   }
   const minutes = Math.floor(config.durationSeconds / 60);
-  $("session-limit-pill").textContent = `${config.questionCount} soal · ${minutes} menit`;
+  const difficultyLabel = currentValidity() === "forever" && selectedDifficulty
+    ? ` tingkat ${selectedDifficulty}`
+    : "";
+  $("session-limit-pill").textContent = `${config.questionCount} soal${difficultyLabel} · ${minutes} menit`;
   $("source-note").textContent = currentValidity() === "forever"
-    ? `Akses selamanya · ${config.questionCount} soal acak`
+    ? `Akses selamanya · ${config.questionCount} soal ${selectedDifficulty || "acak"}`
     : `Paket ${currentValidity() === "1-day" ? "1 hari" : "7 hari"} · ${config.questionCount} soal acak`;
   $("bank-title").textContent = `Bank soal ${selectedTest}`;
   const answerKeysUnlocked = currentValidity() !== "1-day" || hasCompletedAllTestTypes();
   const reviewAccessText = answerKeysUnlocked
     ? "Kunci jawaban dan pembahasan tersedia setelah sesi."
     : "Selesaikan satu tryout TIU, TKP, dan TWK untuk membuka kunci jawaban dan pembahasan.";
-  $("bank-description").textContent = `${config.questionCount} soal dipilih acak dari bank soal ${selectedTest}. ${reviewAccessText}`;
+  $("bank-description").textContent = `${config.questionCount} soal ${selectedDifficulty ? `tingkat ${selectedDifficulty}` : "acak"} dipilih dari bank soal ${selectedTest}. ${reviewAccessText}`;
   $("start-button").disabled = false;
 }
 
@@ -2017,44 +2026,95 @@ function escapeHtml(value) {
   })[character]);
 }
 
-async function loadLocalQuestions(questionCount) {
-  const response = await fetch(`./${TEST_BANKS[selectedTest]}`);
-  if (!response.ok) throw new Error(`Bank soal tidak dapat dimuat (${response.status}).`);
-  const questions = await response.json();
+function takeRotatingQuestions(questionPool, questionCount, rotation, rotationKey, excludedIds = new Set()) {
+  if (!questionCount) return [];
+  const questionById = new Map(questionPool.map((question) => [question.id, question]));
+  const savedIds = Array.isArray(rotation[rotationKey]) ? rotation[rotationKey] : [];
+  const remainingIds = [...new Set(savedIds.filter((id) => questionById.has(id) && !excludedIds.has(id)))];
+  const remainingSet = new Set(remainingIds);
+  const newIds = questionPool.map((question) => question.id)
+    .filter((id) => !remainingSet.has(id) && !excludedIds.has(id));
+  const availableIds = remainingIds.concat(shuffleItems(newIds));
+  const selectedIds = availableIds.slice(0, questionCount);
+  rotation[rotationKey] = availableIds.slice(questionCount);
+  return selectedIds.map((id) => questionById.get(id));
+}
+
+async function loadBankQuestions(collection, subject) {
+  const [bankResponse, uploadedResponse] = await Promise.all([
+    fetch(`./${TEST_BANKS[subject]}`),
+    fetch(`/api/question-bank?collection=${encodeURIComponent(collection)}&subject=${encodeURIComponent(subject)}`)
+  ]);
+  if (!bankResponse.ok) throw new Error(`Bank soal ${subject} tidak dapat dimuat (${bankResponse.status}).`);
+  const questions = await bankResponse.json();
+  const uploaded = await readApiJson(uploadedResponse);
+  if (!uploadedResponse.ok) {
+    throw new Error(uploaded.error || `Soal tambahan ${subject} tidak dapat dimuat (${uploadedResponse.status}).`);
+  }
+  if (!Array.isArray(questions) || !Array.isArray(uploaded.questions)) {
+    throw new Error(`Format bank soal ${subject} tidak valid.`);
+  }
+  return questions.concat(uploaded.questions);
+}
+
+async function loadLocalQuestions(questionCount, difficultyName = null) {
+  const questions = await loadBankQuestions("tryout", selectedTest);
   if (!Array.isArray(questions) || questions.length < questionCount) {
     throw new Error(`Bank soal ${selectedTest} hanya memiliki ${Array.isArray(questions) ? questions.length : 0} dari ${questionCount} soal yang dibutuhkan.`);
   }
-  const shuffledIds = (ids) => {
-    const shuffled = [...ids];
-    for (let index = shuffled.length - 1; index > 0; index -= 1) {
-      const randomIndex = Math.floor(Math.random() * (index + 1));
-      [shuffled[index], shuffled[randomIndex]] = [shuffled[randomIndex], shuffled[index]];
-    }
-    return shuffled;
-  };
-  const questionById = new Map(questions.map((question) => [question.id, question]));
+  if (questions.some((question) => !QUESTION_DIFFICULTY_LEVELS.includes(question.difficulty))) {
+    throw new Error(`Bank soal ${selectedTest} memiliki label tingkat kesulitan yang tidak valid.`);
+  }
+  if (difficultyName && !QUESTION_DIFFICULTY_MIX[difficultyName]) {
+    throw new Error("Tingkat kesulitan tryout tidak valid.");
+  }
   const savedRotation = readStored(STORAGE.questionRotation, {});
   const rotation = savedRotation && typeof savedRotation === "object" && !Array.isArray(savedRotation) ? savedRotation : {};
-  const savedIds = rotation && Array.isArray(rotation[selectedTest]) ? rotation[selectedTest] : [];
-  let remainingIds = [...new Set(savedIds.filter((id) => questionById.has(id)))];
-  const remainingSet = new Set(remainingIds);
-  const newIds = questions.map((question) => question.id).filter((id) => !remainingSet.has(id));
-  if (remainingIds.length) {
-    remainingIds.push(...shuffledIds(newIds));
+  let selectedQuestions;
+  if (!difficultyName) {
+    selectedQuestions = takeRotatingQuestions(questions, questionCount, rotation, selectedTest);
   } else {
-    remainingIds = shuffledIds(questions.map((question) => question.id));
+    const questionIds = new Set();
+    selectedQuestions = [];
+    const mix = QUESTION_DIFFICULTY_MIX[difficultyName];
+    Object.entries(mix).forEach(([level, count]) => {
+      const selected = takeRotatingQuestions(
+        questions.filter((question) => question.difficulty === level),
+        count,
+        rotation,
+        `${selectedTest}:${level}`,
+        questionIds
+      );
+      selected.forEach((question) => questionIds.add(question.id));
+      selectedQuestions.push(...selected);
+    });
+
+    let remainingCount = questionCount - selectedQuestions.length;
+    const fallbackLevels = {
+      mudah: ["menengah", "sulit"],
+      menengah: ["mudah", "sulit"],
+      sulit: ["menengah", "mudah"]
+    }[difficultyName];
+    fallbackLevels.forEach((level) => {
+      if (!remainingCount) return;
+      const selected = takeRotatingQuestions(
+        questions.filter((question) => question.difficulty === level),
+        remainingCount,
+        rotation,
+        `${selectedTest}:${level}`,
+        questionIds
+      );
+      selected.forEach((question) => questionIds.add(question.id));
+      selectedQuestions.push(...selected);
+      remainingCount -= selected.length;
+    });
+    if (remainingCount) {
+      throw new Error(`Bank soal ${selectedTest} belum memiliki cukup soal berlabel untuk tingkat ${difficultyName}.`);
+    }
+    selectedQuestions = shuffleItems(selectedQuestions);
   }
-  const selectedIds = remainingIds.splice(0, questionCount);
-  if (selectedIds.length < questionCount) {
-    const selectedSet = new Set(selectedIds);
-    const refillIds = shuffledIds(questions.map((question) => question.id).filter((id) => !selectedSet.has(id)));
-    const needed = questionCount - selectedIds.length;
-    selectedIds.push(...refillIds.slice(0, needed));
-    remainingIds = refillIds.slice(needed);
-  }
-  rotation[selectedTest] = remainingIds;
   writeStored(STORAGE.questionRotation, rotation);
-  return selectedIds.map((id) => questionById.get(id));
+  return selectedQuestions;
 }
 
 function shuffleItems(items) {
@@ -2069,9 +2129,7 @@ function shuffleItems(items) {
 async function loadCatQuestions() {
   const banks = {};
   await Promise.all(CAT_TESTS.map(async (test) => {
-    const response = await fetch(`./${TEST_BANKS[test]}`);
-    if (!response.ok) throw new Error(`Bank soal ${test} tidak dapat dimuat (${response.status}).`);
-    const questions = await response.json();
+    const questions = await loadBankQuestions("cat", test);
     const requiredCount = CAT_CONFIG.questionCounts[test];
     if (!Array.isArray(questions) || questions.length < requiredCount) {
       throw new Error(`Bank soal ${test} harus memiliki sedikitnya ${requiredCount} soal.`);
@@ -2112,13 +2170,14 @@ function startQuizSession(questions, durationSeconds, catSimulation = false, att
   startTimer();
 }
 
-async function createTryoutAttempt(test, questions) {
+async function createTryoutAttempt(test, questions, difficultyName = null) {
   const response = await fetch("/api/tryout", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
       action: "start",
       test,
+      ...(difficultyName ? { difficulty: difficultyName } : {}),
       questions: questions.map((question) => ({ id: question.id, test: question.test || test }))
     })
   });
@@ -2143,8 +2202,9 @@ async function beginQuiz() {
   $("level-options").querySelectorAll("[data-test]").forEach((button) => { button.disabled = true; });
   $("difficulty-options").querySelectorAll("[data-difficulty]").forEach((button) => { button.disabled = true; });
   try {
-    const questions = await loadLocalQuestions(difficulty.questionCount);
-    const attemptId = await createTryoutAttempt(selectedTest, questions);
+    const difficultyName = currentValidity() === "forever" ? selectedDifficulty : null;
+    const questions = await loadLocalQuestions(difficulty.questionCount, difficultyName);
+    const attemptId = await createTryoutAttempt(selectedTest, questions, difficultyName);
     startQuizSession(questions, difficulty.durationSeconds, false, attemptId);
   } catch (error) {
     showToast(error.message || "Soal gagal dimuat.");
@@ -2207,6 +2267,11 @@ function renderFigureMarkup(shapes, label, sequence = false) {
   return `<svg class="figural-svg" width="${width}" height="64" viewBox="0 0 ${width} 64" role="img" aria-label="${escapeHtml(label)}"><g fill="#6254d9" stroke="#41369e" stroke-width="1">${figures}</g></svg>`;
 }
 
+function renderQuestionImageMarkup(source, label, className = "figural-image") {
+  if (typeof source !== "string" || !source.startsWith("/api/question-image?")) return "";
+  return `<img class="${className}" src="${escapeHtml(source)}" alt="${escapeHtml(label)}" loading="lazy" decoding="async">`;
+}
+
 function renderCatSectionNavigation(activeTest) {
   const navigation = $("cat-section-navigation");
   navigation.classList.toggle("hidden", !isCatSimulation);
@@ -2239,7 +2304,9 @@ function navigateToCatSection(test) {
 
 function renderQuestion() {
   const question = sessionQuestions[currentQuestion];
-  $("quiz-test").textContent = isCatSimulation ? "SIMULASI CAT" : selectedTest;
+  $("quiz-test").textContent = isCatSimulation
+    ? "SIMULASI CAT"
+    : `${selectedTest}${selectedDifficulty ? ` · ${selectedDifficulty.toUpperCase()}` : ""}`;
   $("quiz-counter").textContent = `SOAL ${String(currentQuestion + 1).padStart(2, "0")} / ${sessionQuestions.length}`;
   renderCatSectionNavigation(question.test);
   $("question-category").textContent = isCatSimulation
@@ -2247,16 +2314,27 @@ function renderQuestion() {
     : question.category.toUpperCase();
   $("question-text").textContent = question.question;
   const figure = $("question-figure");
-  figure.innerHTML = question.figureSequence
-    ? renderFigureMarkup(question.figureSequence, "Urutan gambar soal figural", true)
-    : "";
-  figure.classList.toggle("hidden", !question.figureSequence);
+  figure.innerHTML = question.questionImage
+    ? renderQuestionImageMarkup(question.questionImage, "Gambar soal figural")
+    : question.figureSequence
+      ? renderFigureMarkup(question.figureSequence, "Urutan gambar soal figural", true)
+      : "";
+  figure.classList.toggle("hidden", !question.questionImage && !question.figureSequence);
   $("progress-fill").style.width = `${((currentQuestion + 1) / sessionQuestions.length) * 100}%`;
-  $("answer-list").innerHTML = question.options.map((option, index) => `
-    <button class="answer-option ${answers[currentQuestion] === index ? "selected" : ""}" type="button" data-answer="${index}">
-      <span class="answer-letter">${LETTERS[index] || index + 1}</span><span class="answer-content">${escapeHtml(option)}${question.figureOptions ? renderFigureMarkup(question.figureOptions[index], `Gambar opsi ${LETTERS[index] || index + 1}`) : ""}</span>
-    </button>
-  `).join("");
+  $("answer-list").innerHTML = question.options.map((option, index) => {
+    const letter = LETTERS[index] || index + 1;
+    const optionImage = Array.isArray(question.optionImages) ? question.optionImages[index] : null;
+    const optionContent = optionImage
+      ? renderQuestionImageMarkup(optionImage, `Gambar opsi ${letter}`)
+      : question.figureOptions
+        ? renderFigureMarkup(question.figureOptions[index], `Gambar opsi ${letter}`)
+        : escapeHtml(option);
+    return `
+      <button class="answer-option ${answers[currentQuestion] === index ? "selected" : ""}" type="button" data-answer="${index}" aria-label="Pilih opsi ${letter}${optionImage || question.figureOptions ? "" : `: ${escapeHtml(option)}`}">
+        <span class="answer-letter">${letter}</span><span class="answer-content">${optionContent}</span>
+      </button>
+    `;
+  }).join("");
   $("answer-list").querySelectorAll("[data-answer]").forEach((button) => {
     button.addEventListener("click", () => {
       answers[currentQuestion] = Number(button.dataset.answer);
@@ -2577,17 +2655,26 @@ async function finishQuiz(expired = false) {
     const status = tkpPoints !== null
       ? `Poin TKP ${tkpPoints}/5`
       : isCorrect ? "✓ Benar" : "✕ Perlu dipelajari";
-    const yourAnswer = answer === null ? "Belum dijawab" : `${LETTERS[answer] || answer + 1}. ${question.options[answer]}`;
-    const keyAnswer = `${LETTERS[question.answer] || question.answer + 1}. ${question.options[question.answer]}`;
-    const questionFigure = question.figureSequence
-      ? `<div class="review-figure">${renderFigureMarkup(question.figureSequence, "Urutan gambar soal figural", true)}</div>`
-      : "";
-    const answerFigure = question.figureOptions && answer !== null
-      ? `<div class="review-figure">${renderFigureMarkup(question.figureOptions[answer], "Gambar jawaban yang dipilih")}</div>`
-      : "";
-    const keyFigure = question.figureOptions
-      ? `<div class="review-figure">${renderFigureMarkup(question.figureOptions[question.answer], "Gambar kunci jawaban")}</div>`
-      : "";
+    const yourAnswer = answer === null ? "Belum dijawab" : `${LETTERS[answer] || answer + 1}. ${question.optionImages && question.optionImages[answer] ? "Gambar opsi" : question.options[answer]}`;
+    const keyAnswer = `${LETTERS[question.answer] || question.answer + 1}. ${question.optionImages && question.optionImages[question.answer] ? "Gambar opsi" : question.options[question.answer]}`;
+    const questionFigureContent = question.questionImage
+      ? renderQuestionImageMarkup(question.questionImage, "Gambar soal figural", "figural-image review-figural-image")
+      : question.figureSequence
+        ? renderFigureMarkup(question.figureSequence, "Urutan gambar soal figural", true)
+        : "";
+    const questionFigure = questionFigureContent ? `<div class="review-figure">${questionFigureContent}</div>` : "";
+    const answerImage = answer !== null && question.optionImages && question.optionImages[answer];
+    const keyImage = question.optionImages && question.optionImages[question.answer];
+    const answerFigure = answerImage
+      ? `<div class="review-figure">${renderQuestionImageMarkup(answerImage, "Gambar jawaban yang dipilih", "figural-image review-figural-image")}</div>`
+      : question.figureOptions && answer !== null
+        ? `<div class="review-figure">${renderFigureMarkup(question.figureOptions[answer], "Gambar jawaban yang dipilih")}</div>`
+        : "";
+    const keyFigure = keyImage
+      ? `<div class="review-figure">${renderQuestionImageMarkup(keyImage, "Gambar kunci jawaban", "figural-image review-figural-image")}</div>`
+      : question.figureOptions
+        ? `<div class="review-figure">${renderFigureMarkup(question.figureOptions[question.answer], "Gambar kunci jawaban")}</div>`
+        : "";
     return `
       <article class="review-card ${reviewClass}">
         <div class="review-heading"><strong>SOAL ${String(index + 1).padStart(2, "0")} · ${escapeHtml(question.test || selectedTest)} · ${escapeHtml(question.category)}</strong><span class="review-status">${status}</span></div>

@@ -9,6 +9,9 @@ const tryoutHandler = require("./api/tryout");
 const rankHandler = require("./api/rank");
 const ebookHandler = require("./api/ebook");
 const profileHandler = require("./api/profile");
+const questionBankHandler = require("./api/question-bank");
+const questionImageHandler = require("./api/question-image");
+const adminDashboardHandler = require("./api/admin-dashboard");
 const { ensureProfilePhotoId } = require("./lib/profile-photo");
 
 const HOST = process.env.HOST || "0.0.0.0";
@@ -17,6 +20,7 @@ const ROOT = __dirname;
 const REVIEWS_FILE = path.resolve(process.env.REVIEWS_FILE || path.join(ROOT, "data", "reviews.json"));
 const MAX_REVIEW_BODY_BYTES = 8192;
 const MAX_PROFILE_BODY_BYTES = 30 * 1024;
+const MAX_QUESTION_BANK_BODY_BYTES = 2 * 1024 * 1024;
 const MAX_STORED_REVIEWS = 1000;
 const MIME_TYPES = {
   ".css": "text/css; charset=utf-8",
@@ -171,6 +175,13 @@ async function handleTryoutApi(request, response) {
   await tryoutHandler(request, response);
 }
 
+async function handleQuestionBankApi(request, response) {
+  if (request.method === "POST" && /^application\/json(?:\s*;|$)/i.test(request.headers["content-type"] || "")) {
+    request.body = await readJsonBody(request, MAX_QUESTION_BANK_BODY_BYTES);
+  }
+  await questionBankHandler(request, response);
+}
+
 const server = http.createServer((request, response) => {
   let pathname;
   try {
@@ -245,6 +256,28 @@ const server = http.createServer((request, response) => {
     return;
   }
 
+  if (pathname === "/api/question-bank") {
+    handleQuestionBankApi(request, response).catch((error) => {
+      if (error.statusCode && error.statusCode < 600) {
+        sendJson(response, error.statusCode, { error: error.message });
+        return;
+      }
+      console.error("API bank soal gagal:", error);
+      sendJson(response, 500, { error: "Bank soal tidak dapat diproses saat ini." });
+    });
+    return;
+  }
+
+  if (pathname === "/api/question-image") {
+    questionImageHandler(request, response);
+    return;
+  }
+
+  if (pathname === "/api/admin-dashboard") {
+    adminDashboardHandler(request, response);
+    return;
+  }
+
   if (pathname === "/api/rank") {
     rankHandler(request, response).catch((error) => {
       if (error.statusCode && error.statusCode < 600) {
@@ -268,7 +301,14 @@ const server = http.createServer((request, response) => {
     return;
   }
 
-  const relativePath = pathname === "/" ? "index.html" : pathname === "/admin-register" ? "admin-register.html" : pathname.slice(1);
+  const routeFiles = {
+    "/": "index.html",
+    "/admin": "admin.html",
+    "/admin-login": "admin-register.html",
+    "/admin-register": "admin-register.html",
+    "/bank-soal": "bank-soal.html"
+  };
+  const relativePath = routeFiles[pathname] || pathname.slice(1);
   const filePath = path.resolve(ROOT, relativePath);
   if (filePath !== ROOT && !filePath.startsWith(`${ROOT}${path.sep}`)) {
     response.writeHead(403);
