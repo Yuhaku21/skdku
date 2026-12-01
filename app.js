@@ -735,6 +735,11 @@ async function renderRankXp() {
       Luminary: "bi-stars"
     };
     $("rank-xp-card").className = `rank-xp-card rank-${rankClass}`;
+    document.querySelectorAll(".rank-info-item").forEach((item) => {
+      const isCurrentRank = item.dataset.rank === rank.name;
+      item.classList.toggle("is-current", isCurrentRank);
+      item.querySelector(".rank-info-current").classList.toggle("hidden", !isCurrentRank);
+    });
     $("rank-xp-badge").innerHTML = `<i class="bi ${icons[rank.name]}" aria-hidden="true"></i>`;
     $("rank-xp-title").innerHTML = `Rank <strong>${escapeHtml(rank.name)}</strong>`;
     $("rank-xp-total").textContent = `Total XP: ${formatXp(result.totalXp)} XP`;
@@ -2631,6 +2636,11 @@ function initialize() {
   $("rank-up-confirm").addEventListener("click", () => $("rank-up-dialog").close());
   $("rank-up-dialog").addEventListener("click", (event) => {
     if (event.target === $("rank-up-dialog")) $("rank-up-dialog").close();
+  });
+  $("rank-info-open").addEventListener("click", () => $("rank-info-dialog").showModal());
+  $("rank-info-close").addEventListener("click", () => $("rank-info-dialog").close());
+  $("rank-info-dialog").addEventListener("click", (event) => {
+    if (event.target === $("rank-info-dialog")) $("rank-info-dialog").close();
   });
   document.querySelectorAll(".upgrade-account-button").forEach((button) => {
     button.addEventListener("click", showUpgradeOptions);

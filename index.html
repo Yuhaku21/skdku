@@ -347,6 +347,10 @@
               <span id="rank-xp-progress-fill"></span>
             </div>
             <p class="rank-xp-remaining" id="rank-xp-remaining">Memuat progres rank...</p>
+            <button class="rank-info-trigger" id="rank-info-open" type="button">
+              <i class="bi bi-info-circle" aria-hidden="true"></i>
+              Lihat semua rank
+            </button>
             <details class="rank-xp-history">
               <summary>Riwayat XP terbaru</summary>
               <ul id="rank-xp-history"><li class="empty-state">Memuat riwayat XP...</li></ul>
@@ -728,6 +732,59 @@
         <h2 id="rank-up-title">RANK UP!</h2>
         <p id="rank-up-description">Kamu naik rank.</p>
         <button class="button button-primary button-wide" id="rank-up-confirm" type="button">Lanjutkan <span aria-hidden="true">→</span></button>
+      </div>
+    </dialog>
+
+    <dialog class="rank-info-dialog" id="rank-info-dialog" aria-labelledby="rank-info-title" aria-describedby="rank-info-description">
+      <div class="rank-info-content">
+        <button class="package-dialog-close" id="rank-info-close" type="button" aria-label="Tutup informasi rank">×</button>
+        <span class="section-kicker">TINGKATAN RANK SKDKU</span>
+        <h2 id="rank-info-title">Jelajahi Semua Rank</h2>
+        <p id="rank-info-description">Kumpulkan XP dari tryout untuk membuka rank berikutnya.</p>
+        <div class="rank-info-list" id="rank-info-list">
+          <article class="rank-info-item rank-rookie" data-rank="Rookie">
+            <span class="rank-info-icon"><i class="bi bi-award" aria-hidden="true"></i></span>
+            <span class="rank-info-copy"><strong>Rookie</strong><small>Rank awal</small></span>
+            <strong class="rank-info-threshold">0 XP</strong>
+            <span class="rank-info-current hidden">Rank kamu</span>
+          </article>
+          <article class="rank-info-item rank-explorer" data-rank="Explorer">
+            <span class="rank-info-icon"><i class="bi bi-compass-fill" aria-hidden="true"></i></span>
+            <span class="rank-info-copy"><strong>Explorer</strong><small>Mulai menjelajah</small></span>
+            <strong class="rank-info-threshold">500 XP</strong>
+            <span class="rank-info-current hidden">Rank kamu</span>
+          </article>
+          <article class="rank-info-item rank-scholar" data-rank="Scholar">
+            <span class="rank-info-icon"><i class="bi bi-book-half" aria-hidden="true"></i></span>
+            <span class="rank-info-copy"><strong>Scholar</strong><small>Semakin banyak belajar</small></span>
+            <strong class="rank-info-threshold">1.500 XP</strong>
+            <span class="rank-info-current hidden">Rank kamu</span>
+          </article>
+          <article class="rank-info-item rank-achiever" data-rank="Achiever">
+            <span class="rank-info-icon"><i class="bi bi-lightning-charge-fill" aria-hidden="true"></i></span>
+            <span class="rank-info-copy"><strong>Achiever</strong><small>Pencapaian hebat</small></span>
+            <strong class="rank-info-threshold">3.500 XP</strong>
+            <span class="rank-info-current hidden">Rank kamu</span>
+          </article>
+          <article class="rank-info-item rank-elite" data-rank="Elite">
+            <span class="rank-info-icon"><i class="bi bi-gem" aria-hidden="true"></i></span>
+            <span class="rank-info-copy"><strong>Elite</strong><small>Pejuang unggulan</small></span>
+            <strong class="rank-info-threshold">7.000 XP</strong>
+            <span class="rank-info-current hidden">Rank kamu</span>
+          </article>
+          <article class="rank-info-item rank-grandmaster" data-rank="Grandmaster">
+            <span class="rank-info-icon"><i class="bi bi-shield-fill-check" aria-hidden="true"></i></span>
+            <span class="rank-info-copy"><strong>Grandmaster</strong><small>Master strategi</small></span>
+            <strong class="rank-info-threshold">12.000 XP</strong>
+            <span class="rank-info-current hidden">Rank kamu</span>
+          </article>
+          <article class="rank-info-item rank-luminary" data-rank="Luminary">
+            <span class="rank-info-icon"><i class="bi bi-stars" aria-hidden="true"></i></span>
+            <span class="rank-info-copy"><strong>Luminary</strong><small>Rank tertinggi</small></span>
+            <strong class="rank-info-threshold">20.000 XP</strong>
+            <span class="rank-info-current hidden">Rank kamu</span>
+          </article>
+        </div>
       </div>
     </dialog>
 
