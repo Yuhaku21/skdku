@@ -354,7 +354,8 @@ function initializeAdminPage() {
     }
   });
   $("refresh-users-button").addEventListener("click", loadUserAccounts);
-  $("admin-user-email-filter").addEventListener("input", () => {
+  $("admin-users-search-form").addEventListener("submit", (event) => {
+    event.preventDefault();
     currentUserPage = 1;
     renderFilteredUserAccounts();
   });
