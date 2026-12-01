@@ -39,6 +39,7 @@ function executeScript(args) {
   if (redis.strings.get(keys[3]) !== expectedAttempt) return [-1, ""];
 
   const result = JSON.parse(resultJson);
+  const attempt = JSON.parse(expectedAttempt);
   const totals = hashFor(keys[1]);
   const previousTotal = Number(totals.get(email) || 0);
   const totalXp = previousTotal + result.xpAwarded;
@@ -50,6 +51,11 @@ function executeScript(args) {
   hashFor(keys[4]).set(resultId, encoded);
   listFor(keys[2]).unshift(encoded);
   listFor(keys[2]).splice(50);
+  if (!redis.sets.has(keys[10])) redis.sets.set(keys[10], new Set());
+  const collection = attempt.test === "CAT" ? "cat" : "tryout";
+  attempt.questions.forEach((question) => {
+    redis.sets.get(keys[10]).add(`${collection}:${question.test}:${question.id}`);
+  });
 
   if (result.test === "CAT") {
     redis.sortedSets.set(keys[8], { score: result.score, member: email });
@@ -91,12 +97,13 @@ function executeCommand(command) {
     const list = redis.lists.get(args[0]) || [];
     return list.slice(Number(args[1]), Number(args[2]) + 1);
   }
+  if (operation === "SMEMBERS") return Array.from(redis.sets.get(args[0]) || []);
   if (operation === "EVAL") return executeScript(args);
   throw new Error(`Unsupported fake Redis command: ${operation}`);
 }
 
 function mockRedis() {
-  redis = { strings: new Map(), hashes: new Map(), lists: new Map(), sortedSets: new Map() };
+  redis = { strings: new Map(), hashes: new Map(), lists: new Map(), sortedSets: new Map(), sets: new Map() };
   const account = { name: "XP Tester", validity: "forever", expiresAt: null };
   const session = { role: "user", email: EMAIL, name: account.name, validity: "forever", expiresAt: null };
   hashFor("ruangskd:users").set(EMAIL, JSON.stringify(account));
@@ -253,6 +260,12 @@ test("a CAT result normalized to 69 earns 10 XP", async () => {
   assert.equal(completed.body.result.scorePercent, 69);
   assert.equal(completed.body.result.xpAwarded, 10);
   assert.equal(hashFor("ruangskd:xp:totals").get(EMAIL), "10");
+  const seen = await callHandler(tryoutHandler, "POST", { action: "seen", test: "CAT" });
+  assert.deepEqual(Object.fromEntries(Object.entries(seen.body.seenIds).map(([subject, ids]) => [subject, ids.length])), {
+    TWK: 30,
+    TIU: 35,
+    TKP: 45
+  });
 });
 
 test("the server requires and verifies the selected question difficulty", async () => {
@@ -362,6 +375,30 @@ test("rank endpoint returns total XP, progress, and recent award history", async
   assert.equal(response.body.currentRank.name, "Rookie");
   assert.equal(response.body.nextRank.name, "Explorer");
   assert.equal(response.body.history.length, 1);
+});
+
+test("tryout exposes only questions from completed sessions as seen", async () => {
+  const initial = await callHandler(tryoutHandler, "POST", { action: "seen", test: "TIU" });
+  assert.equal(initial.status, 200);
+  assert.deepEqual(initial.body.seenIds.TIU, []);
+
+  const start = await callHandler(tryoutHandler, "POST", {
+    action: "start",
+    test: "TIU",
+    difficulty: "mudah",
+    questions: questionRefs()
+  });
+  assert.equal(start.status, 200);
+  const stillUnseen = await callHandler(tryoutHandler, "POST", { action: "seen", test: "TIU" });
+  assert.deepEqual(stillUnseen.body.seenIds.TIU, []);
+
+  await callHandler(tryoutHandler, "POST", {
+    action: "complete",
+    attemptId: start.body.attemptId,
+    answers: answerSet(7)
+  });
+  const completed = await callHandler(tryoutHandler, "POST", { action: "seen", test: "TIU" });
+  assert.deepEqual(new Set(completed.body.seenIds.TIU), new Set(questionRefs().map((question) => question.id)));
 });
 
 test("a completed tryout crossing a rank threshold reports the rank-up", async () => {

@@ -7,6 +7,7 @@ const questionImageHandler = require("../api/question-image");
 const tryoutHandler = require("../api/tryout");
 const { getQuestionBank } = require("../lib/question-bank");
 const { QUESTION_BANKS } = require("../lib/question-bank");
+const { getJakartaDate } = require("../lib/attendance");
 
 const ADMIN_TOKEN = crypto.randomBytes(32).toString("base64url");
 const USER_TOKEN = crypto.randomBytes(32).toString("base64url");
@@ -164,9 +165,35 @@ afterEach(() => {
 });
 
 test("admin dashboard counts real accounts and reports review count and average", async () => {
+  const today = getJakartaDate();
+  const yesterdayDate = new Date(`${today}T00:00:00.000Z`);
+  yesterdayDate.setUTCDate(yesterdayDate.getUTCDate() - 1);
+  hashFor("ruangskd:users").set(EMAIL, JSON.stringify({
+    name: "Bank Tester",
+    validity: "7-days",
+    expiresAt: null,
+    createdAt: Date.parse(`${today}T12:00:00+07:00`)
+  }));
+  hashFor("ruangskd:users").set("second@example.com", JSON.stringify({
+    name: "Second",
+    createdAt: Date.parse(`${yesterdayDate.toISOString().slice(0, 10)}T12:00:00+07:00`)
+  }));
+  hashFor("ruangskd:users").set("dummy@example.com", JSON.stringify({
+    name: "Dummy",
+    dummy: true,
+    createdAt: Date.now()
+  }));
+
   const result = await callHandler(adminDashboardHandler, "GET");
   assert.equal(result.status, 200);
-  assert.deepEqual(result.body, { totalUsers: 2, totalRatings: 3, averageRating: 4 });
+  assert.equal(result.body.totalUsers, 2);
+  assert.equal(result.body.totalRatings, 3);
+  assert.equal(result.body.averageRating, 4);
+  assert.equal(result.body.newUsersToday, 1);
+  assert.equal(result.body.newUsersByDay.length, 7);
+  assert.equal(result.body.newUsersByDay[6].date, today);
+  assert.equal(result.body.newUsersByDay[6].count, 1);
+  assert.equal(result.body.newUsersByDay[5].count, 1);
 
   const denied = await callHandler(adminDashboardHandler, "GET", undefined, USER_TOKEN);
   assert.equal(denied.status, 401);

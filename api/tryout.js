@@ -11,6 +11,7 @@ const XP_TOTALS_KEY = "ruangskd:xp:totals";
 const XP_HISTORY_PREFIX = "ruangskd:xp:history:";
 const TRYOUT_RESULTS_KEY = "ruangskd:tryouts:results";
 const ATTEMPT_PREFIX = "ruangskd:tryouts:attempt:";
+const SEEN_QUESTIONS_PREFIX = "ruangskd:tryouts:seen:";
 const ATTEMPT_TTL_SECONDS = 3 * 60 * 60;
 const MAX_BODY_BYTES = 8192;
 const QUESTION_DIFFICULTY_LEVELS = ["mudah", "menengah", "sulit"];
@@ -47,6 +48,11 @@ const SAVE_RESULT_AND_XP_SCRIPT = [
   "  end",
   "  if ARGV[5] == 'forever' then redis.call('ZADD', KEYS[6], totalScore, ARGV[2]) end",
   "  redis.call('HSET', KEYS[8], ARGV[2], ARGV[6])",
+  "end",
+  "local attempt = cjson.decode(ARGV[4])",
+  "local collection = attempt.test == 'CAT' and 'cat' or 'tryout'",
+  "for _, question in ipairs(attempt.questions) do",
+  "  redis.call('SADD', KEYS[11], collection .. ':' .. question.test .. ':' .. question.id)",
   "end",
   "redis.call('DEL', KEYS[4])",
   "return {1, resultJson}"
@@ -157,6 +163,30 @@ function getHistoryKey(email) {
   return `${XP_HISTORY_PREFIX}${digest}`;
 }
 
+function getSeenQuestionsKey(email) {
+  const digest = crypto.createHash("sha256").update(email).digest("hex");
+  return `${SEEN_QUESTIONS_PREFIX}${digest}`;
+}
+
+async function getSeenQuestions(payload, email) {
+  if (!["TIU", "TKP", "TWK", "CAT"].includes(payload.test)) {
+    throw inputError("Jenis tryout tidak valid.");
+  }
+  const collection = payload.test === "CAT" ? "cat" : "tryout";
+  const subjects = payload.test === "CAT" ? ["TWK", "TIU", "TKP"] : [payload.test];
+  const prefix = `${collection}:`;
+  const stored = await redisCommand(["SMEMBERS", getSeenQuestionsKey(email)]);
+  if (!Array.isArray(stored) || stored.some((entry) => typeof entry !== "string")) {
+    throw new Error("Data riwayat soal tryout tidak valid.");
+  }
+  const seenIds = Object.fromEntries(subjects.map((subject) => [
+    subject,
+    stored.filter((entry) => entry.startsWith(`${prefix}${subject}:`))
+      .map((entry) => entry.slice(`${prefix}${subject}:`.length))
+  ]));
+  return { seenIds };
+}
+
 function parseSavedResult(value, email) {
   let result;
   try {
@@ -253,7 +283,7 @@ async function completeAttempt(payload, email, account) {
   const commandResult = await redisCommand([
     "EVAL",
     SAVE_RESULT_AND_XP_SCRIPT,
-    10,
+    11,
     XP_AWARDS_KEY,
     XP_TOTALS_KEY,
     getHistoryKey(email),
@@ -264,6 +294,7 @@ async function completeAttempt(payload, email, account) {
     "ruangskd:leaderboard:names",
     "ruangskd:leaderboard:cat:v2",
     "ruangskd:leaderboard:cat-scores:v2",
+    getSeenQuestionsKey(email),
     attemptId,
     email,
     JSON.stringify(result),
@@ -304,7 +335,8 @@ module.exports = async function tryoutHandler(request, response) {
     const payload = request.body;
     validatePayload(payload);
     let result;
-    if (payload.action === "start") result = await startAttempt(payload, session.email, account);
+    if (payload.action === "seen") result = await getSeenQuestions(payload, session.email);
+    else if (payload.action === "start") result = await startAttempt(payload, session.email, account);
     else if (payload.action === "complete") result = await completeAttempt(payload, session.email, account);
     else throw inputError("Tindakan tryout tidak valid.");
     sendJson(response, 200, result);

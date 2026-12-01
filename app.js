@@ -2139,6 +2139,90 @@ function takeRotatingQuestions(questionPool, questionCount, rotation, rotationKe
   return selectedIds.map((id) => questionById.get(id));
 }
 
+function takePreferredQuestions(questionPool, questionCount, rotation, rotationKey, difficultyName, excludedIds = new Set()) {
+  if (!difficultyName) {
+    return takeRotatingQuestions(questionPool, questionCount, rotation, rotationKey, excludedIds);
+  }
+
+  const questionIds = new Set(excludedIds);
+  const selectedQuestions = [];
+  const mix = QUESTION_DIFFICULTY_MIX[difficultyName];
+  Object.entries(mix).forEach(([level, count]) => {
+    const selected = takeRotatingQuestions(
+      questionPool.filter((question) => question.difficulty === level),
+      count,
+      rotation,
+      `${rotationKey}:${level}`,
+      questionIds
+    );
+    selected.forEach((question) => questionIds.add(question.id));
+    selectedQuestions.push(...selected);
+  });
+
+  let remainingCount = questionCount - selectedQuestions.length;
+  const fallbackLevels = {
+    mudah: ["menengah", "sulit"],
+    menengah: ["mudah", "sulit"],
+    sulit: ["menengah", "mudah"]
+  }[difficultyName];
+  fallbackLevels.forEach((level) => {
+    if (!remainingCount) return;
+    const selected = takeRotatingQuestions(
+      questionPool.filter((question) => question.difficulty === level),
+      remainingCount,
+      rotation,
+      `${rotationKey}:${level}`,
+      questionIds
+    );
+    selected.forEach((question) => questionIds.add(question.id));
+    selectedQuestions.push(...selected);
+    remainingCount -= selected.length;
+  });
+  return shuffleItems(selectedQuestions);
+}
+
+async function loadSeenQuestionIds(test) {
+  const response = await fetch("/api/tryout", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ action: "seen", test })
+  });
+  const result = await readApiJson(response);
+  if (!response.ok) throw new Error(result.error || `Riwayat soal ${test} gagal dimuat.`);
+  if (!result.seenIds || typeof result.seenIds !== "object" || Array.isArray(result.seenIds)) {
+    throw new Error("Server mengembalikan riwayat soal yang tidak valid.");
+  }
+  return Object.fromEntries(Object.entries(result.seenIds).map(([subject, ids]) => {
+    if (!Array.isArray(ids) || ids.some((id) => typeof id !== "string")) {
+      throw new Error("Server mengembalikan riwayat soal yang tidak valid.");
+    }
+    return [subject, new Set(ids)];
+  }));
+}
+
+function takeUnseenFirst(questionPool, questionCount, rotation, rotationKey, seenIds, difficultyName = null) {
+  const freshQuestions = questionPool.filter((question) => !seenIds.has(question.id));
+  const selected = takePreferredQuestions(
+    freshQuestions,
+    questionCount,
+    rotation,
+    rotationKey,
+    difficultyName
+  );
+  if (selected.length >= questionCount) return selected;
+
+  const selectedIds = new Set(selected.map((question) => question.id));
+  const repeatedQuestions = takePreferredQuestions(
+    questionPool.filter((question) => seenIds.has(question.id)),
+    questionCount - selected.length,
+    rotation,
+    `${rotationKey}:seen`,
+    difficultyName,
+    selectedIds
+  );
+  return shuffleItems(selected.concat(repeatedQuestions));
+}
+
 async function loadBankQuestions(collection, subject) {
   const [bankResponse, uploadedResponse] = await Promise.all([
     fetch(`./${TEST_BANKS[subject]}`),
@@ -2157,7 +2241,10 @@ async function loadBankQuestions(collection, subject) {
 }
 
 async function loadLocalQuestions(questionCount, difficultyName = null) {
-  const questions = await loadBankQuestions("tryout", selectedTest);
+  const [questions, seenBySubject] = await Promise.all([
+    loadBankQuestions("tryout", selectedTest),
+    loadSeenQuestionIds(selectedTest)
+  ]);
   if (!Array.isArray(questions) || questions.length < questionCount) {
     throw new Error(`Bank soal ${selectedTest} hanya memiliki ${Array.isArray(questions) ? questions.length : 0} dari ${questionCount} soal yang dibutuhkan.`);
   }
@@ -2167,50 +2254,19 @@ async function loadLocalQuestions(questionCount, difficultyName = null) {
   if (difficultyName && !QUESTION_DIFFICULTY_MIX[difficultyName]) {
     throw new Error("Tingkat kesulitan tryout tidak valid.");
   }
+  const seenIds = seenBySubject[selectedTest] || new Set();
   const savedRotation = readStored(STORAGE.questionRotation, {});
   const rotation = savedRotation && typeof savedRotation === "object" && !Array.isArray(savedRotation) ? savedRotation : {};
-  let selectedQuestions;
-  if (!difficultyName) {
-    selectedQuestions = takeRotatingQuestions(questions, questionCount, rotation, selectedTest);
-  } else {
-    const questionIds = new Set();
-    selectedQuestions = [];
-    const mix = QUESTION_DIFFICULTY_MIX[difficultyName];
-    Object.entries(mix).forEach(([level, count]) => {
-      const selected = takeRotatingQuestions(
-        questions.filter((question) => question.difficulty === level),
-        count,
-        rotation,
-        `${selectedTest}:${level}`,
-        questionIds
-      );
-      selected.forEach((question) => questionIds.add(question.id));
-      selectedQuestions.push(...selected);
-    });
-
-    let remainingCount = questionCount - selectedQuestions.length;
-    const fallbackLevels = {
-      mudah: ["menengah", "sulit"],
-      menengah: ["mudah", "sulit"],
-      sulit: ["menengah", "mudah"]
-    }[difficultyName];
-    fallbackLevels.forEach((level) => {
-      if (!remainingCount) return;
-      const selected = takeRotatingQuestions(
-        questions.filter((question) => question.difficulty === level),
-        remainingCount,
-        rotation,
-        `${selectedTest}:${level}`,
-        questionIds
-      );
-      selected.forEach((question) => questionIds.add(question.id));
-      selectedQuestions.push(...selected);
-      remainingCount -= selected.length;
-    });
-    if (remainingCount) {
-      throw new Error(`Bank soal ${selectedTest} belum memiliki cukup soal berlabel untuk tingkat ${difficultyName}.`);
-    }
-    selectedQuestions = shuffleItems(selectedQuestions);
+  const selectedQuestions = takeUnseenFirst(
+    questions,
+    questionCount,
+    rotation,
+    selectedTest,
+    seenIds,
+    difficultyName
+  );
+  if (selectedQuestions.length < questionCount) {
+    throw new Error(`Bank soal ${selectedTest} belum memiliki cukup soal untuk tryout.`);
   }
   writeStored(STORAGE.questionRotation, rotation);
   return selectedQuestions;
@@ -2227,28 +2283,41 @@ function shuffleItems(items) {
 
 async function loadCatQuestions() {
   const banks = {};
+  const seenBySubject = await loadSeenQuestionIds("CAT");
   await Promise.all(CAT_TESTS.map(async (test) => {
-    const questions = await loadBankQuestions("cat", test);
+    banks[test] = await loadBankQuestions("cat", test);
+  }));
+  const savedRotation = readStored(STORAGE.questionRotation, {});
+  const rotation = savedRotation && typeof savedRotation === "object" && !Array.isArray(savedRotation) ? savedRotation : {};
+  CAT_TESTS.forEach((test) => {
+    const questions = banks[test];
     const requiredCount = CAT_CONFIG.questionCounts[test];
     if (!Array.isArray(questions) || questions.length < requiredCount) {
       throw new Error(`Bank soal ${test} harus memiliki sedikitnya ${requiredCount} soal.`);
     }
-    banks[test] = questions;
-  }));
-
-  const tiuCount = CAT_CONFIG.questionCounts.TIU;
-  const tiuRegular = shuffleItems(banks.TIU.filter((question) =>
-    question.category !== "PENALARAN FIGURAL"
-    && !Array.isArray(question.figureSequence)
-    && !Array.isArray(question.figureOptions)
-  )).slice(0, tiuCount);
-  if (tiuRegular.length !== tiuCount) {
-    throw new Error("Bank TIU tidak memiliki cukup soal nonfigural.");
-  }
+    if (test === "TIU") {
+      banks[test] = questions.filter((question) =>
+        question.category !== "PENALARAN FIGURAL"
+        && !Array.isArray(question.figureSequence)
+        && !Array.isArray(question.figureOptions)
+      );
+    }
+    banks[test] = takeUnseenFirst(
+      banks[test],
+      requiredCount,
+      rotation,
+      `CAT:${test}`,
+      seenBySubject[test] || new Set()
+    );
+    if (banks[test].length < requiredCount) {
+      throw new Error(`Bank soal ${test} belum memiliki cukup soal untuk simulasi CAT.`);
+    }
+  });
+  writeStored(STORAGE.questionRotation, rotation);
   return [
-    ...shuffleItems(banks.TWK).slice(0, CAT_CONFIG.questionCounts.TWK).map((question) => ({ ...question, test: "TWK" })),
-    ...tiuRegular.map((question) => ({ ...question, test: "TIU" })),
-    ...shuffleItems(banks.TKP).slice(0, CAT_CONFIG.questionCounts.TKP).map((question) => ({ ...question, test: "TKP" }))
+    ...shuffleItems(banks.TWK).map((question) => ({ ...question, test: "TWK" })),
+    ...banks.TIU.map((question) => ({ ...question, test: "TIU" })),
+    ...shuffleItems(banks.TKP).map((question) => ({ ...question, test: "TKP" }))
   ];
 }
 

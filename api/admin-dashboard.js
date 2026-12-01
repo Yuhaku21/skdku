@@ -3,10 +3,19 @@ const path = require("node:path");
 const { getSession } = require("../lib/session");
 const { redisCommand } = require("../lib/redis");
 const { sendJson } = require("../lib/http");
+const { getJakartaDate } = require("../lib/attendance");
 
 const USERS_KEY = "ruangskd:users";
 const REVIEWS_KEY = "ruangskd:reviews";
 const REVIEWS_FILE = path.resolve(process.env.REVIEWS_FILE || path.join(__dirname, "..", "data", "reviews.json"));
+function getRecentDates(today = getJakartaDate()) {
+  const currentDate = new Date(`${today}T00:00:00.000Z`);
+  return Array.from({ length: 7 }, (_, index) => {
+    const date = new Date(currentDate);
+    date.setUTCDate(date.getUTCDate() - (6 - index));
+    return date.toISOString().slice(0, 10);
+  });
+}
 
 async function getReviews() {
   if (process.env.VERCEL === "1") {
@@ -52,15 +61,29 @@ module.exports = async function adminDashboardHandler(request, response) {
       if (!account || typeof account !== "object" || Array.isArray(account)) {
         throw new Error("Data akun di database tidak valid.");
       }
-      if (account.dummy !== true) totalUsers.push(accounts[index]);
+      if (account.dummy === true) continue;
+      const createdAt = account.createdAt === undefined ? null : account.createdAt;
+      if (createdAt !== null && (!Number.isSafeInteger(createdAt) || createdAt < 0)) {
+        throw new Error("Tanggal pembuatan akun di database tidak valid.");
+      }
+      totalUsers.push(createdAt);
     }
     if (reviews.some((review) => !review || !Number.isInteger(review.rating)
       || review.rating < 1 || review.rating > 5)) {
       throw new Error("Data rating ulasan tidak valid.");
     }
     const ratingTotal = reviews.reduce((total, review) => total + review.rating, 0);
+    const dates = getRecentDates();
+    const dailyCounts = new Map(dates.map((date) => [date, 0]));
+    totalUsers.forEach((createdAt) => {
+      if (createdAt === null) return;
+      const date = getJakartaDate(new Date(createdAt));
+      if (dailyCounts.has(date)) dailyCounts.set(date, dailyCounts.get(date) + 1);
+    });
     sendJson(response, 200, {
       totalUsers: totalUsers.length,
+      newUsersToday: dailyCounts.get(getJakartaDate()),
+      newUsersByDay: dates.map((date) => ({ date, count: dailyCounts.get(date) })),
       totalRatings: reviews.length,
       averageRating: reviews.length ? Number((ratingTotal / reviews.length).toFixed(1)) : 0
     });

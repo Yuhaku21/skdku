@@ -20,10 +20,16 @@ async function loadAdminDashboard() {
     if (session.user.username) $("admin-name").textContent = session.user.username;
     const statistics = await readJson(await fetch("/api/admin-dashboard", { cache: "no-store" }));
     if (!Number.isSafeInteger(statistics.totalUsers) || !Number.isSafeInteger(statistics.totalRatings)
-      || typeof statistics.averageRating !== "number") {
+      || typeof statistics.averageRating !== "number" || !Number.isSafeInteger(statistics.newUsersToday)
+      || statistics.newUsersToday < 0
+      || !Array.isArray(statistics.newUsersByDay) || statistics.newUsersByDay.length !== 7
+      || statistics.newUsersByDay.some((day) => !day || typeof day.date !== "string"
+        || !Number.isSafeInteger(day.count) || day.count < 0)) {
       throw new Error("Format statistik dashboard tidak valid.");
     }
     $("admin-total-users").textContent = statistics.totalUsers.toLocaleString("id-ID");
+    $("admin-new-users-today").textContent = statistics.newUsersToday.toLocaleString("id-ID");
+    renderNewUsersByDay(statistics.newUsersByDay);
     $("admin-total-ratings").textContent = statistics.totalRatings.toLocaleString("id-ID");
     $("admin-average-rating").textContent = statistics.totalRatings
       ? `Rata-rata ${statistics.averageRating.toLocaleString("id-ID", { maximumFractionDigits: 1 })} / 5 bintang`
@@ -31,6 +37,34 @@ async function loadAdminDashboard() {
   } catch (error) {
     $("admin-dashboard-message").textContent = error.message || "Dashboard admin tidak dapat dimuat.";
   }
+}
+
+function renderNewUsersByDay(days) {
+  const chart = $("admin-new-users-chart");
+  const maximum = Math.max(1, ...days.map((day) => day.count));
+  chart.setAttribute("aria-label", `Pengguna baru 7 hari terakhir: ${days.map((day) =>
+    `${day.date}, ${day.count} pengguna`).join("; ")}`);
+  chart.replaceChildren(...days.map((day) => {
+    const column = document.createElement("div");
+    column.className = "admin-daily-user-column";
+    const count = document.createElement("span");
+    count.className = "admin-daily-user-count";
+    count.textContent = String(day.count);
+    const track = document.createElement("span");
+    track.className = "admin-daily-user-track";
+    const bar = document.createElement("span");
+    bar.className = "admin-daily-user-bar";
+    bar.style.height = `${Math.max(day.count ? 8 : 2, Math.round(day.count / maximum * 44))}px`;
+    track.append(bar);
+    const label = document.createElement("small");
+    label.textContent = new Date(`${day.date}T12:00:00+07:00`).toLocaleDateString("id-ID", {
+      day: "numeric",
+      month: "short",
+      timeZone: "Asia/Jakarta"
+    });
+    column.append(count, track, label);
+    return column;
+  }));
 }
 
 $("admin-logout-button").addEventListener("click", async (event) => {

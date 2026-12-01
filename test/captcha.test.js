@@ -42,6 +42,9 @@ function executeCommand(command) {
     return "OK";
   }
   if (operation === "HGET") return hashFor(args[0]).get(args[1]) || null;
+  if (operation === "HGETALL") {
+    return Array.from(hashFor(args[0]).entries()).flatMap(([field, value]) => [field, value]);
+  }
   if (operation === "HSETNX") {
     const hash = hashFor(args[0]);
     if (hash.has(args[1])) return 0;
@@ -124,6 +127,7 @@ test("Starter registration verifies Turnstile server-side and logs the user in",
   assert.deepEqual(verifiedTokens, ["turnstile-response-token"]);
   const account = JSON.parse(hashFor("ruangskd:users").get("captcha@example.com"));
   assert.equal(account.emailVerified, undefined);
+  assert.ok(Number.isSafeInteger(account.createdAt));
 });
 
 test("Starter registration rejects missing or invalid CAPTCHA tokens", async () => {
@@ -194,6 +198,43 @@ test("Admin-created accounts require a valid CAPTCHA", async () => {
   assert.equal(result.status, 201);
   assert.equal(result.body.user.email, "admin-created@example.com");
   assert.deepEqual(verifiedTokens, ["admin-create-token"]);
+  const account = JSON.parse(hashFor("ruangskd:users").get("admin-created@example.com"));
+  assert.ok(Number.isSafeInteger(account.createdAt));
+});
+
+test("admin user list returns newly created users first and keeps legacy users last", async () => {
+  const users = hashFor("ruangskd:users");
+  users.set("older@example.com", JSON.stringify({
+    name: "Older",
+    validity: "forever",
+    expiresAt: null,
+    createdAt: 1000
+  }));
+  users.set("newer@example.com", JSON.stringify({
+    name: "Newer",
+    validity: "forever",
+    expiresAt: null,
+    createdAt: 2000
+  }));
+  users.set("legacy@example.com", JSON.stringify({
+    name: "Legacy",
+    validity: "forever",
+    expiresAt: null
+  }));
+  users.set("dummy@example.com", JSON.stringify({
+    name: "Dummy",
+    dummy: true,
+    createdAt: 3000
+  }));
+
+  const result = await callAuth({ action: "list-users" }, ADMIN_TOKEN);
+  assert.equal(result.status, 200);
+  assert.deepEqual(result.body.users.map((user) => user.email), [
+    "newer@example.com",
+    "older@example.com",
+    "legacy@example.com"
+  ]);
+  assert.equal(result.body.users[2].createdAt, null);
 });
 
 test("User and Starter login require a valid CAPTCHA", async () => {

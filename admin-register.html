@@ -100,10 +100,19 @@
           </div>
           <p id="admin-users-message" class="form-message" aria-live="polite"></p>
           <div class="admin-users-controls">
-            <label class="admin-user-filter" for="admin-user-email-filter">
-              <span>Filter berdasarkan email</span>
-              <input id="admin-user-email-filter" class="form-input" type="search" autocomplete="off" placeholder="Cari email..." />
-            </label>
+            <div class="admin-users-filters">
+              <label class="admin-user-filter" for="admin-user-email-filter">
+                <span>Filter berdasarkan email</span>
+                <input id="admin-user-email-filter" class="form-input" type="search" autocomplete="off" placeholder="Cari email..." />
+              </label>
+              <label class="admin-user-filter admin-user-sort" for="admin-user-sort">
+                <span>Urutkan pengguna</span>
+                <select id="admin-user-sort" class="form-input">
+                  <option value="newest">Pengguna baru (terbaru)</option>
+                  <option value="name">Nama A–Z</option>
+                </select>
+              </label>
+            </div>
             <div class="admin-users-pagination" aria-label="Navigasi halaman akun">
               <span id="admin-users-page-info" aria-live="polite">Memuat data akun...</span>
               <button id="admin-users-prev-page" class="button button-outline" type="button" disabled>Sebelumnya</button>
@@ -113,10 +122,10 @@
           <div class="admin-table-wrap">
             <table class="admin-users-table">
               <thead>
-                <tr><th>Username</th><th>Email</th><th>Masa berlaku akun</th><th>Aksi</th><th>Upgrade akun</th></tr>
+                <tr><th>Username</th><th>Email</th><th>Tanggal daftar</th><th>Masa berlaku akun</th><th>Aksi</th><th>Upgrade akun</th></tr>
               </thead>
               <tbody id="admin-users-table-body">
-                <tr><td colspan="5" class="admin-users-empty">Memuat data akun...</td></tr>
+                <tr><td colspan="6" class="admin-users-empty">Memuat data akun...</td></tr>
               </tbody>
             </table>
           </div>

@@ -50,7 +50,7 @@ function renderUserAccounts(users, emptyMessage) {
   if (!users.length) {
     const row = document.createElement("tr");
     const cell = document.createElement("td");
-    cell.colSpan = 5;
+    cell.colSpan = 6;
     cell.className = "admin-users-empty";
     cell.textContent = emptyMessage;
     row.append(cell);
@@ -62,6 +62,7 @@ function renderUserAccounts(users, emptyMessage) {
     const row = document.createElement("tr");
     const nameCell = document.createElement("td");
     const emailCell = document.createElement("td");
+    const createdAtCell = document.createElement("td");
     const validityCell = document.createElement("td");
     const actionCell = document.createElement("td");
     const upgradeCell = document.createElement("td");
@@ -96,19 +97,31 @@ function renderUserAccounts(users, emptyMessage) {
     upgradeCell.append(upgradeControls);
     nameCell.textContent = user.name;
     emailCell.textContent = user.email;
+    createdAtCell.textContent = Number.isSafeInteger(user.createdAt)
+      ? new Date(user.createdAt).toLocaleString("id-ID", {
+        dateStyle: "medium",
+        timeStyle: "short",
+        timeZone: "Asia/Jakarta"
+      })
+      : "Tanggal tidak tersedia";
     validityCell.textContent = formatAccountValidity(user);
     actionCell.append(changePasswordButton);
     if (user.expiresAt !== null && Number.isSafeInteger(user.expiresAt) && user.expiresAt <= Date.now()) {
       validityCell.className = "admin-user-expired";
     }
-    row.append(nameCell, emailCell, validityCell, actionCell, upgradeCell);
+    row.append(nameCell, emailCell, createdAtCell, validityCell, actionCell, upgradeCell);
     body.append(row);
   }
 }
 
 function getFilteredUserAccounts() {
   const query = $("admin-user-email-filter").value.trim().toLowerCase();
-  return userAccounts.filter((user) => user.email.toLowerCase().includes(query));
+  const users = userAccounts.filter((user) => user.email.toLowerCase().includes(query));
+  if ($("admin-user-sort").value === "name") {
+    return users.sort((first, second) => first.name.localeCompare(second.name, "id"));
+  }
+  return users.sort((first, second) => (second.createdAt || 0) - (first.createdAt || 0)
+    || first.name.localeCompare(second.name, "id"));
 }
 
 function renderFilteredUserAccounts() {
@@ -138,7 +151,7 @@ async function loadUserAccounts() {
   body.textContent = "";
   const loadingRow = document.createElement("tr");
   const loadingCell = document.createElement("td");
-  loadingCell.colSpan = 5;
+  loadingCell.colSpan = 6;
   loadingCell.className = "admin-users-empty";
   loadingCell.textContent = "Memuat data akun...";
   loadingRow.append(loadingCell);
@@ -154,7 +167,7 @@ async function loadUserAccounts() {
     body.textContent = "";
     const errorRow = document.createElement("tr");
     const errorCell = document.createElement("td");
-    errorCell.colSpan = 5;
+    errorCell.colSpan = 6;
     errorCell.className = "admin-users-empty";
     errorCell.textContent = "Daftar akun tidak dapat dimuat.";
     errorRow.append(errorCell);
@@ -342,6 +355,10 @@ function initializeAdminPage() {
   });
   $("refresh-users-button").addEventListener("click", loadUserAccounts);
   $("admin-user-email-filter").addEventListener("input", () => {
+    currentUserPage = 1;
+    renderFilteredUserAccounts();
+  });
+  $("admin-user-sort").addEventListener("change", () => {
     currentUserPage = 1;
     renderFilteredUserAccounts();
   });

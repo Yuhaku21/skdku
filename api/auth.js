@@ -162,7 +162,8 @@ async function registerStarterUser(request, response, payload) {
 
   if (!await requireCaptcha(payload, response)) return;
 
-  const expiresAt = Date.now() + ACCOUNT_VALIDITY_MS["1-day"];
+  const createdAt = Date.now();
+  const expiresAt = createdAt + ACCOUNT_VALIDITY_MS["1-day"];
   const salt = crypto.randomBytes(16).toString("hex");
   const passwordHash = await hashPassword(password, salt);
   const account = {
@@ -171,6 +172,7 @@ async function registerStarterUser(request, response, payload) {
     passwordHash,
     validity: "1-day",
     expiresAt,
+    createdAt,
     profilePhotoId: crypto.randomUUID()
   };
   const created = await redisCommand(["HSETNX", USERS_KEY, email, JSON.stringify(account)]);
@@ -210,7 +212,8 @@ async function createUser(request, response, payload) {
 
   if (!await requireCaptcha(payload, response)) return;
 
-  const expiresAt = ACCOUNT_VALIDITY_MS[validity] === null ? null : Date.now() + ACCOUNT_VALIDITY_MS[validity];
+  const createdAt = Date.now();
+  const expiresAt = ACCOUNT_VALIDITY_MS[validity] === null ? null : createdAt + ACCOUNT_VALIDITY_MS[validity];
   const salt = crypto.randomBytes(16).toString("hex");
   const passwordHash = await hashPassword(password, salt);
   const account = {
@@ -219,6 +222,7 @@ async function createUser(request, response, payload) {
     passwordHash,
     validity,
     expiresAt,
+    createdAt,
     profilePhotoId: crypto.randomUUID()
   };
   const created = await redisCommand(["HSETNX", USERS_KEY, email, JSON.stringify(account)]);
@@ -314,14 +318,20 @@ async function listUsers(request, response) {
     if (expiresAt !== null && !Number.isSafeInteger(expiresAt)) {
       throw new Error("Masa berlaku akun di database tidak valid.");
     }
+    const createdAt = account.createdAt === undefined ? null : account.createdAt;
+    if (createdAt !== null && (!Number.isSafeInteger(createdAt) || createdAt < 0)) {
+      throw new Error("Tanggal pembuatan akun di database tidak valid.");
+    }
     users.push({
       name: account.name,
       email,
       validity: getAccountValidity(account),
-      expiresAt
+      expiresAt,
+      createdAt
     });
   }
-  users.sort((first, second) => first.name.localeCompare(second.name, "id"));
+  users.sort((first, second) => (second.createdAt || 0) - (first.createdAt || 0)
+    || first.name.localeCompare(second.name, "id"));
   sendJson(response, 200, { users });
 }
 
