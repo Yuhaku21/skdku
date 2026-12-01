@@ -84,7 +84,11 @@ beforeEach(() => {
     }
     if (url === "https://api.resend.com/emails") {
       sentEmails.push(JSON.parse(options.body));
-      return { ok: !failEmailSend };
+      return {
+        ok: !failEmailSend,
+        status: failEmailSend ? 422 : 200,
+        json: async () => ({ message: "The sender domain is not verified" })
+      };
     }
     throw new Error(`Unexpected fetch URL: ${url}`);
   };
@@ -188,7 +192,8 @@ test("Existing accounts remain usable and failed email sends can be retried", as
     console.error = originalConsoleError;
   }
   assert.equal(failedRegistration.status, 503);
-  assert.match(failedRegistration.body.error, /email/i);
+  assert.match(failedRegistration.body.error, /sender domain is not verified/i);
+  assert.doesNotMatch(failedRegistration.body.error, /test-email-token/);
 
   failEmailSend = false;
   const retryLogin = await callHandler({
