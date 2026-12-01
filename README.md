@@ -25,6 +25,7 @@ Untuk mengisi leaderboard dengan lima akun contoh Indonesia di database Redis ya
 - Landing page menyediakan section manfaat SKDKU dan panduan order: Starter dapat langsung mendaftar, sedangkan pengguna Tempur/Victory menghubungi admin via WhatsApp untuk aktivasi.
 - SEO landing page mencakup canonical URL, metadata Open Graph/Twitter dengan gambar pratinjau SKDKU, favicon, data terstruktur, `robots.txt`, dan `sitemap.xml`.
 - Dashboard pengguna menampilkan progres akumulasi TIU, TKP, dan TWK terhadap target masing-masing 80, 156, dan 65. Skor tiap sesi tryout (maksimal 100) ditambahkan ke akumulasi jenis tes terkait. Akun Starter membuka progres dan kunci jawaban setelah menyelesaikan sedikitnya satu tryout TIU, TKP, dan TWK; CTA upgrade menampilkan paket Tempur/Victory beserta benefit dan tautan WhatsApp.
+- Rank dan XP pengguna dihitung dari hasil tryout yang diverifikasi server: nilai minimal 70 memberi 50 XP, selain itu 10 XP. Nilai Simulasi CAT dinormalisasi ke skala 0–100 untuk ambang XP. Dashboard menampilkan tujuh rank, total XP, progres menuju rank berikutnya, dan riwayat XP; hasil, XP, serta pembaruan progres disimpan atomik di Upstash Redis dengan ID hasil unik.
 - Navigasi akun menyediakan Beranda, Latihan, Analisis, dan Profil. Profil memungkinkan pengguna mengubah nama akun serta mengunggah foto yang otomatis dipotong persegi dan diperkecil sebelum disimpan di Upstash; foto ditampilkan di ulasan dan leaderboard.
 - Akun Victory dapat mencetak atau menyimpan sertifikat pencapaian setelah skor akumulasi mencapai seluruh target TIU, TKP, dan TWK. Sertifikat merupakan apresiasi latihan SKDKU, bukan sertifikat resmi instansi pemerintah.
 - Menu Latihan menyediakan materi bertahap TIU (12 level), TKP (8 level), dan TWK (8 level). TIU mencakup numerik, deret, analogi, verbal, silogisme, logika bersyarat, dan urutan analitis; soal figural tetap tersedia di bank TIU reguler, sedangkan simulasi CAT hanya memilih soal TIU nonfigural. TKP dan TWK dikelompokkan sesuai kategori pada bank soal masing-masing. Tiap level menampilkan materi sebelum latihan tanpa timer, skor, kunci jawaban, dan pembahasan untuk jawaban yang salah. Menyelesaikan level membuka level berikutnya; progres dan riwayat sesi latihan tersimpan lokal per akun di browser.
@@ -36,11 +37,12 @@ Untuk mengisi leaderboard dengan lima akun contoh Indonesia di database Redis ya
 - Tryout menyediakan navigasi soal, penanda jawaban, skor persentase, dan pembahasan untuk jawaban salah atau yang belum dijawab.
 - Halaman ulasan dengan rating 1–5 bintang dan komentar yang dibagikan ke semua pengguna melalui API server, lalu diperbarui otomatis setiap 15 detik. Nama pengulas diambil dari sesi login server. Saat dijalankan lokal, data ulasan disimpan di `data/reviews.json`; saat di Vercel, API menggunakan Upstash Redis.
 - Semua soal disimpan dalam file JSON lokal sesuai kategori. Tryout tidak membutuhkan API key atau koneksi ke layanan AI.
+- Jalankan pengujian dengan `npm test`; tes XP dan rank memakai Redis tiruan dan tidak memerlukan kredensial eksternal.
 - Riwayat latihan dan tryout tetap tersimpan lokal di browser, tidak disinkronkan antarperangkat. Total progres disimpan terpisah dari riwayat yang dibatasi; aktivitas baru menghitung soal yang benar-benar dijawab, sedangkan riwayat tryout lama memakai jumlah soal sesi.
 
 ## Deploy ke Vercel
 
-Vercel menjalankan `api/reviews.js`, `api/auth.js`, `api/leaderboard.js`, `api/profile.js`, dan `api/ebook.js` sebagai API. Upstash menyimpan ulasan, akun pengguna, sesi login, skor leaderboard, dan foto profil:
+Vercel menjalankan `api/reviews.js`, `api/auth.js`, `api/leaderboard.js`, `api/profile.js`, `api/ebook.js`, `api/tryout.js`, dan `api/rank.js` sebagai API. Upstash menyimpan ulasan, akun pengguna, sesi login, hasil tryout, XP, skor leaderboard, dan foto profil:
 
 1. Buat database Redis di [Upstash](https://console.upstash.com/redis).
 2. Di Vercel, buka **Project Settings → Environment Variables** dan tambahkan:

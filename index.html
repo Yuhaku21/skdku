@@ -330,6 +330,28 @@
               <span>soal latihan dikerjakan</span>
             </article>
           </section>
+          <section class="rank-xp-card rank-rookie" id="rank-xp-card" aria-labelledby="rank-xp-title">
+            <div class="rank-xp-heading">
+              <span class="rank-xp-badge" id="rank-xp-badge" aria-hidden="true"><i class="bi bi-award-fill"></i></span>
+              <div class="rank-xp-identity">
+                <span class="section-kicker">RANK &amp; EXPERIENCE POINTS</span>
+                <h2 id="rank-xp-title">Rank <strong>Memuat...</strong></h2>
+                <p id="rank-xp-total">Memuat total XP...</p>
+              </div>
+            </div>
+            <div class="rank-xp-progress-copy">
+              <strong id="rank-xp-next-label">Memuat rank berikutnya...</strong>
+              <span id="rank-xp-progress-label">— XP</span>
+            </div>
+            <div class="rank-xp-progress-track" id="rank-xp-progress" role="progressbar" aria-label="Progres menuju rank berikutnya" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+              <span id="rank-xp-progress-fill"></span>
+            </div>
+            <p class="rank-xp-remaining" id="rank-xp-remaining">Memuat progres rank...</p>
+            <details class="rank-xp-history">
+              <summary>Riwayat XP terbaru</summary>
+              <ul id="rank-xp-history"><li class="empty-state">Memuat riwayat XP...</li></ul>
+            </details>
+          </section>
           <section class="home-rank-card" id="home-rank-card" aria-labelledby="home-rank-title">
             <span class="home-rank-icon" aria-hidden="true"><i class="bi bi-trophy-fill"></i></span>
             <div class="home-rank-copy">
@@ -583,6 +605,7 @@
             <div class="timer" id="timer" aria-live="polite"><span class="timer-dot"></span><span id="timer-text">12:00</span></div>
           </div>
           <div class="progress-track"><div class="progress-fill" id="progress-fill"></div></div>
+          <p class="quiz-save-status hidden" id="quiz-save-status" role="status" aria-live="polite"></p>
           <nav id="cat-section-navigation" class="cat-section-navigation hidden" aria-label="Pilih bagian soal simulasi CAT">
             <button class="cat-section-button" type="button" data-cat-section="TWK" aria-pressed="false" aria-label="Pilih soal TWK">
               <span>TWK</span><small data-cat-section-progress>0/30</small>
@@ -622,6 +645,8 @@
             <h1 id="result-heading">Latihan yang hebat!</h1>
             <p class="muted" id="result-subtitle">Setiap latihan membawamu selangkah lebih siap.</p>
             <p class="form-message" id="leaderboard-submit-message" aria-live="polite"></p>
+            <p class="xp-result-message hidden" id="xp-result-message" role="status" aria-live="polite"></p>
+            <button class="button button-outline xp-result-retry hidden" id="xp-result-retry-button" type="button">Coba simpan hasil lagi</button>
             <div class="score-card">
               <div class="score-main"><span>SKOR TRYOUT</span><strong id="score-value">0</strong><small id="score-scale">/ 100</small></div>
               <div class="score-divider"></div>
@@ -692,6 +717,17 @@
         </div>
         <button class="button button-primary button-wide starter-welcome-cta" id="starter-welcome-cta" type="button">Daftar sekarang <span>→</span></button>
         <button class="starter-welcome-login" id="starter-welcome-login" type="button">Saya sudah punya akun</button>
+      </div>
+    </dialog>
+
+    <dialog class="rank-up-dialog" id="rank-up-dialog" aria-labelledby="rank-up-title" aria-describedby="rank-up-description">
+      <div class="rank-up-content">
+        <button class="package-dialog-close" id="rank-up-close" type="button" aria-label="Tutup notifikasi kenaikan rank">×</button>
+        <span class="rank-up-icon" aria-hidden="true"><i class="bi bi-stars"></i></span>
+        <span class="section-kicker">PENCAPAIAN BARU</span>
+        <h2 id="rank-up-title">RANK UP!</h2>
+        <p id="rank-up-description">Kamu naik rank.</p>
+        <button class="button button-primary button-wide" id="rank-up-confirm" type="button">Lanjutkan <span aria-hidden="true">→</span></button>
       </div>
     </dialog>
 

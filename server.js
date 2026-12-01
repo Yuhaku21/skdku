@@ -5,6 +5,8 @@ const { getSession } = require("./lib/session");
 const { redisCommand } = require("./lib/redis");
 const authHandler = require("./api/auth");
 const leaderboardHandler = require("./api/leaderboard");
+const tryoutHandler = require("./api/tryout");
+const rankHandler = require("./api/rank");
 const ebookHandler = require("./api/ebook");
 const profileHandler = require("./api/profile");
 const { ensureProfilePhotoId } = require("./lib/profile-photo");
@@ -152,9 +154,6 @@ async function handleAuthApi(request, response) {
 }
 
 async function handleLeaderboardApi(request, response) {
-  if (request.method === "POST" && /^application\/json(?:\s*;|$)/i.test(request.headers["content-type"] || "")) {
-    request.body = await readJsonBody(request);
-  }
   await leaderboardHandler(request, response);
 }
 
@@ -163,6 +162,13 @@ async function handleProfileApi(request, response) {
     request.body = await readJsonBody(request, MAX_PROFILE_BODY_BYTES);
   }
   await profileHandler(request, response);
+}
+
+async function handleTryoutApi(request, response) {
+  if (request.method === "POST" && /^application\/json(?:\s*;|$)/i.test(request.headers["content-type"] || "")) {
+    request.body = await readJsonBody(request);
+  }
+  await tryoutHandler(request, response);
 }
 
 const server = http.createServer((request, response) => {
@@ -223,6 +229,30 @@ const server = http.createServer((request, response) => {
       }
       console.error("API profil gagal:", error);
       sendJson(response, 500, { error: "Profil tidak dapat diproses saat ini." });
+    });
+    return;
+  }
+
+  if (pathname === "/api/tryout") {
+    handleTryoutApi(request, response).catch((error) => {
+      if (error.statusCode && error.statusCode < 600) {
+        sendJson(response, error.statusCode, { error: error.message });
+        return;
+      }
+      console.error("API tryout gagal:", error);
+      sendJson(response, 500, { error: "Tryout tidak dapat disimpan saat ini." });
+    });
+    return;
+  }
+
+  if (pathname === "/api/rank") {
+    rankHandler(request, response).catch((error) => {
+      if (error.statusCode && error.statusCode < 600) {
+        sendJson(response, error.statusCode, { error: error.message });
+        return;
+      }
+      console.error("API rank gagal:", error);
+      sendJson(response, 500, { error: "Data rank dan XP tidak dapat dimuat saat ini." });
     });
     return;
   }

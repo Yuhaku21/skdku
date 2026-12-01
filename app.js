@@ -166,7 +166,10 @@ let landingReviews = [];
 let landingReviewCarouselPaused = false;
 let leaderboardRequestPromise = null;
 let scoreProgressRequestId = 0;
+let rankXpRequestId = 0;
 let sessionFinished = false;
+let activeAttemptId = null;
+let pendingXpSubmission = null;
 let accountExpiryTimer = null;
 const practiceDataCache = {};
 let selectedPracticeSubject = null;
@@ -656,6 +659,7 @@ function showDashboard() {
   configureAccountAccess();
   renderHomeSummary();
   renderHomeLeaderboardRank();
+  renderRankXp();
   renderHistory();
   renderCatHistory();
   renderScoreProgress();
@@ -694,6 +698,90 @@ function renderHomeSummary() {
   const totals = getStudyTotals();
   $("home-tryout-count").textContent = String(totals.tryoutQuestions);
   $("home-practice-count").textContent = String(totals.practiceQuestions);
+}
+
+function formatXp(value) {
+  return new Intl.NumberFormat("id-ID").format(value);
+}
+
+async function renderRankXp() {
+  const requestId = ++rankXpRequestId;
+  const email = currentUser();
+  try {
+    const response = await fetch("/api/rank", { cache: "no-store" });
+    const result = await readApiJson(response);
+    if (!response.ok) throw new Error(result.error || `Rank dan XP gagal dimuat (${response.status}).`);
+    const rank = result.currentRank;
+    const nextRank = result.nextRank;
+    const rankNames = ["Rookie", "Explorer", "Scholar", "Achiever", "Elite", "Grandmaster", "Luminary"];
+    if (!Number.isSafeInteger(result.totalXp) || result.totalXp < 0
+      || !rank || !rankNames.includes(rank.name)
+      || (nextRank && (!rankNames.includes(nextRank.name) || !Number.isSafeInteger(nextRank.minXp)))
+      || !Number.isInteger(result.progressPercent) || result.progressPercent < 0 || result.progressPercent > 100
+      || !Number.isSafeInteger(result.remainingXp) || result.remainingXp < 0
+      || typeof result.isMaxRank !== "boolean" || !Array.isArray(result.history)) {
+      throw new Error("Data rank dan XP dari server tidak valid.");
+    }
+    if (requestId !== rankXpRequestId || email !== currentUser()) return;
+
+    const rankClass = rank.name.toLowerCase();
+    const icons = {
+      Rookie: "bi-award",
+      Explorer: "bi-compass-fill",
+      Scholar: "bi-book-half",
+      Achiever: "bi-lightning-charge-fill",
+      Elite: "bi-gem",
+      Grandmaster: "bi-shield-fill-check",
+      Luminary: "bi-stars"
+    };
+    $("rank-xp-card").className = `rank-xp-card rank-${rankClass}`;
+    $("rank-xp-badge").innerHTML = `<i class="bi ${icons[rank.name]}" aria-hidden="true"></i>`;
+    $("rank-xp-title").innerHTML = `Rank <strong>${escapeHtml(rank.name)}</strong>`;
+    $("rank-xp-total").textContent = `Total XP: ${formatXp(result.totalXp)} XP`;
+    $("rank-xp-next-label").textContent = result.isMaxRank
+      ? "MAX RANK · Luminary"
+      : `Progress menuju ${nextRank.name}`;
+    $("rank-xp-progress-label").textContent = result.isMaxRank
+      ? `${formatXp(result.totalXp)} XP`
+      : `${formatXp(result.totalXp)} / ${formatXp(nextRank.minXp)} XP`;
+    $("rank-xp-progress").setAttribute("aria-valuenow", String(result.progressPercent));
+    $("rank-xp-progress-fill").style.width = `${result.progressPercent}%`;
+    $("rank-xp-remaining").textContent = result.isMaxRank
+      ? "Kamu sudah mencapai rank tertinggi."
+      : `Sisa ${formatXp(result.remainingXp)} XP untuk naik rank.`;
+    renderXpHistory(result.history);
+  } catch (error) {
+    if (requestId !== rankXpRequestId || email !== currentUser()) return;
+    console.error("Tidak dapat memuat rank dan XP:", error);
+    $("rank-xp-title").innerHTML = "Rank <strong>belum tersedia</strong>";
+    $("rank-xp-total").textContent = error.message || "Rank dan XP tidak dapat dimuat.";
+    $("rank-xp-next-label").textContent = "Progres rank belum tersedia";
+    $("rank-xp-progress-label").textContent = "— XP";
+    $("rank-xp-remaining").textContent = "Coba muat ulang dashboard.";
+    $("rank-xp-history").innerHTML = '<li class="empty-state">Riwayat XP belum dapat dimuat.</li>';
+  }
+}
+
+function renderXpHistory(history) {
+  const list = $("rank-xp-history");
+  if (!history.length) {
+    list.innerHTML = '<li class="empty-state">Belum ada XP. Selesaikan tryout untuk mendapatkan XP pertamamu.</li>';
+    return;
+  }
+  list.innerHTML = history.map((item) => {
+    if (!item || typeof item.test !== "string" || !Number.isSafeInteger(item.xpAwarded)
+      || item.xpAwarded < 0 || typeof item.completedAt !== "string") {
+      throw new Error("Data riwayat XP tidak valid.");
+    }
+    const completedAt = Date.parse(item.completedAt);
+    const date = Number.isFinite(completedAt)
+      ? new Intl.DateTimeFormat("id-ID", { day: "numeric", month: "short", year: "numeric" }).format(new Date(completedAt))
+      : "Tanggal tidak tersedia";
+    const score = Number.isSafeInteger(item.score) && Number.isSafeInteger(item.maxScore)
+      ? `${item.score}/${item.maxScore}`
+      : "Nilai tidak tersedia";
+    return `<li><span><strong>${escapeHtml(item.test === "CAT" ? "Simulasi CAT" : `Tryout ${item.test}`)}</strong><small>${escapeHtml(date)} · ${escapeHtml(score)}</small></span><b>+${formatXp(item.xpAwarded)} XP</b></li>`;
+  }).join("");
 }
 
 function getStudyTotals(email = currentUser()) {
@@ -1825,55 +1913,6 @@ async function fetchAndRenderLeaderboard() {
   }
 }
 
-async function saveLeaderboardScore(test, score) {
-  const message = $("leaderboard-submit-message");
-  message.textContent = "";
-  try {
-    const response = await fetch("/api/leaderboard", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ test, score })
-    });
-    const result = await readApiJson(response);
-    if (!response.ok) throw new Error(result.error || `Skor gagal disimpan (${response.status}).`);
-    if (typeof result.leaderboardEligible !== "boolean") {
-      throw new Error("Status akses leaderboard dari server tidak valid.");
-    }
-    message.textContent = `Progres ${test} berhasil disimpan. Peringkat dihitung dari simulasi CAT terbaru.`;
-    message.classList.add("success");
-    renderScoreProgress();
-  } catch (error) {
-    console.error("Tidak dapat menyimpan progres tryout:", error);
-    message.classList.remove("success");
-    message.textContent = error.message || "Progres tryout belum dapat disimpan.";
-  }
-}
-
-async function saveCatLeaderboardScore(score, scores) {
-  const message = $("leaderboard-submit-message");
-  message.textContent = "Menyimpan skor simulasi CAT terbaru...";
-  try {
-    const response = await fetch("/api/leaderboard", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ test: "CAT", score, scores })
-    });
-    const result = await readApiJson(response);
-    if (!response.ok) throw new Error(result.error || `Skor CAT gagal disimpan (${response.status}).`);
-    if (result.leaderboardEligible !== true) {
-      throw new Error("Akun ini tidak memenuhi syarat untuk leaderboard CAT.");
-    }
-    message.textContent = "Skor CAT terbaru berhasil disimpan dan digunakan untuk leaderboard.";
-    message.classList.add("success");
-    renderLeaderboard();
-    renderHomeLeaderboardRank();
-  } catch (error) {
-    console.error("Tidak dapat menyimpan skor simulasi CAT:", error);
-    message.classList.remove("success");
-    message.textContent = error.message || "Skor CAT belum dapat disimpan ke leaderboard.";
-  }
-}
-
 async function readApiJson(response) {
   const contentType = response.headers.get("content-type") || "";
   if (!contentType.toLowerCase().includes("json")) {
@@ -2016,9 +2055,14 @@ async function loadCatQuestions() {
   ];
 }
 
-function startQuizSession(questions, durationSeconds, catSimulation = false) {
+function startQuizSession(questions, durationSeconds, catSimulation = false, attemptId = null) {
   sessionQuestions = questions;
   answers = Array(sessionQuestions.length).fill(null);
+  activeAttemptId = attemptId;
+  pendingXpSubmission = null;
+  $("quiz-save-status").classList.add("hidden");
+  $("xp-result-message").classList.add("hidden");
+  $("xp-result-retry-button").classList.add("hidden");
   currentQuestion = 0;
   remainingSeconds = durationSeconds;
   isCatSimulation = catSimulation;
@@ -2026,6 +2070,24 @@ function startQuizSession(questions, durationSeconds, catSimulation = false) {
   renderQuestion();
   showScreen("quiz-view");
   startTimer();
+}
+
+async function createTryoutAttempt(test, questions) {
+  const response = await fetch("/api/tryout", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      action: "start",
+      test,
+      questions: questions.map((question) => ({ id: question.id, test: question.test || test }))
+    })
+  });
+  const result = await readApiJson(response);
+  if (!response.ok) throw new Error(result.error || `Sesi tryout gagal disiapkan (${response.status}).`);
+  if (!result.success || typeof result.attemptId !== "string") {
+    throw new Error("Server tidak mengembalikan ID sesi tryout yang valid.");
+  }
+  return result.attemptId;
 }
 
 async function beginQuiz() {
@@ -2042,7 +2104,8 @@ async function beginQuiz() {
   $("difficulty-options").querySelectorAll("[data-difficulty]").forEach((button) => { button.disabled = true; });
   try {
     const questions = await loadLocalQuestions(difficulty.questionCount);
-    startQuizSession(questions, difficulty.durationSeconds);
+    const attemptId = await createTryoutAttempt(selectedTest, questions);
+    startQuizSession(questions, difficulty.durationSeconds, false, attemptId);
   } catch (error) {
     showToast(error.message || "Soal gagal dimuat.");
     console.error(error);
@@ -2067,7 +2130,8 @@ async function beginCatSimulation() {
     if (questions.length !== CAT_TOTAL_QUESTION_COUNT) {
       throw new Error(`Simulasi CAT harus berisi tepat ${CAT_TOTAL_QUESTION_COUNT} soal.`);
     }
-    startQuizSession(questions, CAT_CONFIG.durationSeconds, true);
+    const attemptId = await createTryoutAttempt("CAT", questions);
+    startQuizSession(questions, CAT_CONFIG.durationSeconds, true, attemptId);
   } catch (error) {
     showToast(error.message || "Simulasi CAT gagal disiapkan.");
     console.error("Simulasi CAT gagal disiapkan:", error);
@@ -2198,15 +2262,184 @@ function updateTimerDisplay() {
   $("timer").classList.toggle("warning", remainingSeconds <= 60);
 }
 
-function finishQuiz(expired = false) {
+async function submitTryoutCompletion(attemptId, answerValues, expectedTest) {
+  let response;
+  let result;
+  try {
+    response = await fetch("/api/tryout", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "complete", attemptId, answers: answerValues })
+    });
+    result = await readApiJson(response);
+  } catch (error) {
+    error.retryable = true;
+    throw error;
+  }
+  if (!response.ok) {
+    const error = new Error(result.error || `Hasil tryout gagal disimpan (${response.status}).`);
+    error.retryable = response.status >= 500 || response.status === 429;
+    throw error;
+  }
+  const grade = result && result.result;
+  if (!result.success || typeof result.duplicate !== "boolean" || !grade
+    || grade.id !== attemptId || grade.test !== expectedTest
+    || !Number.isSafeInteger(grade.score) || !Number.isSafeInteger(grade.maxScore)
+    || !Number.isSafeInteger(grade.scorePercent) || !Number.isSafeInteger(grade.correct)
+    || !Number.isSafeInteger(grade.answeredCount) || !Number.isSafeInteger(grade.questionCount)
+    || grade.scorePercent < 0 || grade.scorePercent > 100
+    || grade.score < 0 || grade.score > grade.maxScore
+    || ![10, 50].includes(grade.xpAwarded)
+    || grade.xpAwarded !== (grade.scorePercent >= 70 ? 50 : 10)
+    || !Number.isSafeInteger(grade.totalXp)
+    || typeof grade.rank !== "string"
+    || (grade.rankUp !== null && (!grade.rankUp || typeof grade.rankUp.from !== "string"
+      || typeof grade.rankUp.to !== "string"))) {
+    throw new Error("Server mengembalikan hasil tryout yang tidak valid.");
+  }
+  return { grade, duplicate: result.duplicate };
+}
+
+function renderCatResultBreakdown(scores) {
+  $("cat-result-breakdown").classList.remove("hidden");
+  $("cat-result-breakdown").innerHTML = CAT_TESTS.map((test) => {
+    const passed = scores[test] >= CAT_CONFIG.passingScores[test];
+    return `<div class="cat-score-line ${passed ? "passed" : "below-target"}"><strong>${test}</strong><span>${scores[test]} / ${CAT_SCORE_MAXIMUMS[test]}</span><small>Ambang ${CAT_CONFIG.passingScores[test]} · ${passed ? "Tercapai" : "Belum tercapai"}</small></div>`;
+  }).join("");
+}
+
+function showRankUpDialog(rankUp) {
+  if (!rankUp) return;
+  $("rank-up-description").textContent = `Kamu naik dari ${rankUp.from} menjadi ${rankUp.to}.`;
+  if (!$("rank-up-dialog").open) $("rank-up-dialog").showModal();
+}
+
+function updateLocalTryoutResult(grade) {
+  const history = readStored(STORAGE.history, []);
+  if (!Array.isArray(history)) return;
+  const item = history.find((entry) => entry && entry.resultId === grade.id);
+  if (!item) return;
+  Object.assign(item, {
+    score: grade.score,
+    correct: grade.correct,
+    answeredCount: grade.answeredCount,
+    completedAt: grade.completedAt,
+    xpAwarded: grade.xpAwarded,
+    verified: true,
+    ...(grade.scores ? { scores: grade.scores } : {})
+  });
+  writeStored(STORAGE.history, history);
+}
+
+function renderVerifiedTryout(grade, duplicate) {
+  $("score-value").textContent = String(grade.score);
+  $("score-scale").textContent = `/ ${grade.maxScore}`;
+  $("correct-label").textContent = grade.test === "CAT" ? "Jawaban terisi" : "Jawaban benar";
+  $("correct-value").textContent = grade.test === "CAT"
+    ? `${grade.answeredCount} / ${grade.questionCount}`
+    : `${grade.correct} / ${grade.questionCount}`;
+  if (grade.test === "CAT" && grade.scores) {
+    renderCatResultBreakdown(grade.scores);
+    const catPassed = CAT_TESTS.every((test) => grade.scores[test] >= CAT_CONFIG.passingScores[test]);
+    $("result-heading").textContent = catPassed
+      ? "Selamat, seluruh ambang batas tercapai!"
+      : "Terus berlatih dan coba lagi!";
+  } else {
+    $("result-heading").textContent = grade.score >= 80
+      ? "Luar biasa, pertahankan!"
+      : grade.score >= 50 ? "Latihan yang hebat!" : "Terus berlatih, kamu pasti bisa!";
+  }
+  updateLocalTryoutResult(grade);
+
+  const notice = $("xp-result-message");
+  notice.className = "xp-result-message";
+  notice.textContent = duplicate
+    ? "Hasil tryout ini sudah tersimpan. XP tidak ditambahkan ulang."
+    : grade.scorePercent >= 70
+      ? "Selamat! Kamu mendapatkan +50 XP karena berhasil mencapai nilai minimal 70."
+      : "Tryout selesai! Kamu mendapatkan +10 XP. Terus berlatih untuk mendapatkan lebih banyak XP.";
+  $("xp-result-retry-button").classList.add("hidden");
+  pendingXpSubmission = null;
+  activeAttemptId = null;
+  $("leaderboard-submit-message").classList.add("success");
+  $("leaderboard-submit-message").textContent = grade.test === "CAT"
+    ? "Skor CAT terbaru berhasil disimpan dan digunakan untuk leaderboard."
+    : `Progres ${grade.test} berhasil disimpan. Peringkat dihitung dari simulasi CAT terbaru.`;
+  if (grade.test === "CAT") {
+    renderLeaderboard();
+    renderHomeLeaderboardRank();
+  } else {
+    renderScoreProgress();
+  }
+  renderRankXp();
+  if (!duplicate) showRankUpDialog(grade.rankUp);
+}
+
+function showTryoutSaveError(error, submission) {
+  console.error("Hasil tryout tidak dapat disimpan:", error);
+  const notice = $("xp-result-message");
+  notice.className = "xp-result-message error";
+  notice.textContent = `Hasil tryout belum berhasil disimpan. XP belum diberikan. ${error.message || "Coba lagi nanti."}`;
+  if (error.retryable && submission.attemptId) {
+    pendingXpSubmission = submission;
+    $("xp-result-retry-button").classList.remove("hidden");
+  } else {
+    pendingXpSubmission = null;
+    $("xp-result-retry-button").classList.add("hidden");
+  }
+  $("leaderboard-submit-message").classList.remove("success");
+  $("leaderboard-submit-message").textContent = "Hasil tryout belum tersimpan ke database.";
+}
+
+async function retryTryoutSave() {
+  if (!pendingXpSubmission) return;
+  const button = $("xp-result-retry-button");
+  button.disabled = true;
+  button.textContent = "Menyimpan...";
+  try {
+    const { grade, duplicate } = await submitTryoutCompletion(
+      pendingXpSubmission.attemptId,
+      pendingXpSubmission.answers,
+      pendingXpSubmission.test
+    );
+    renderVerifiedTryout(grade, duplicate);
+  } catch (error) {
+    showTryoutSaveError(error, pendingXpSubmission);
+  } finally {
+    button.disabled = false;
+    button.textContent = "Coba simpan hasil lagi";
+  }
+}
+
+async function finishQuiz(expired = false) {
   if (sessionFinished) return;
   sessionFinished = true;
   clearInterval(timerId);
-  const correct = answers.reduce((total, answer, index) => total + (answer === sessionQuestions[index].answer ? 1 : 0), 0);
-  const answeredCount = answers.filter((answer) => answer !== null).length;
+  const completedQuestions = [...sessionQuestions];
+  const completedAnswers = [...answers];
+  const completedTest = isCatSimulation ? "CAT" : selectedTest;
+  const attemptId = activeAttemptId;
+  const userEmail = currentUser();
+  const submission = { attemptId, answers: completedAnswers, test: completedTest };
+  $("quiz-save-status").textContent = "Memeriksa dan menyimpan hasil tryout...";
+  $("quiz-save-status").classList.remove("hidden");
+  $("quiz-view").querySelectorAll("button").forEach((button) => { button.disabled = true; });
+
+  let savedResult = null;
+  let saveError = null;
+  try {
+    if (!userEmail || !attemptId) throw new Error("Sesi tryout tidak dapat diverifikasi. Silakan mulai ulang tryout.");
+    savedResult = await submitTryoutCompletion(attemptId, completedAnswers, completedTest);
+  } catch (error) {
+    saveError = error;
+  }
+
+  const correct = completedAnswers.reduce((total, answer, index) =>
+    total + (answer === completedQuestions[index].answer ? 1 : 0), 0);
+  const answeredCount = completedAnswers.filter((answer) => answer !== null).length;
   const catScores = isCatSimulation
-    ? sessionQuestions.reduce((scores, question, index) => {
-      const answer = answers[index];
+    ? completedQuestions.reduce((scores, question, index) => {
+      const answer = completedAnswers[index];
       if (answer === null) return scores;
       if (question.test === "TKP") {
         scores.TKP += answer === question.answer ? 5 : 1;
@@ -2216,16 +2449,21 @@ function finishQuiz(expired = false) {
       return scores;
     }, { TWK: 0, TIU: 0, TKP: 0 })
     : null;
-  const score = isCatSimulation
+  const localScore = isCatSimulation
     ? Object.values(catScores).reduce((total, sectionScore) => total + sectionScore, 0)
-    : Math.round((correct / sessionQuestions.length) * 100);
-  const categoryStats = buildCategoryStats(sessionQuestions, answers, isCatSimulation ? null : selectedTest);
+    : Math.round((correct / completedQuestions.length) * 100);
+  const grade = savedResult && savedResult.grade;
+  const score = grade ? grade.score : localScore;
+  const resultCorrect = grade ? grade.correct : correct;
+  const resultAnsweredCount = grade ? grade.answeredCount : answeredCount;
+  const resultCatScores = grade && grade.scores ? grade.scores : catScores;
+  const categoryStats = buildCategoryStats(completedQuestions, completedAnswers, isCatSimulation ? null : selectedTest);
   const catPassed = isCatSimulation
-    && CAT_TESTS.every((test) => catScores[test] >= CAT_CONFIG.passingScores[test]);
+    && CAT_TESTS.every((test) => resultCatScores[test] >= CAT_CONFIG.passingScores[test]);
   if (isCatSimulation) {
     CAT_TESTS.forEach((test) => {
-      const sectionAnswered = sessionQuestions.reduce((total, question, index) =>
-        total + (question.test === test && answers[index] !== null ? 1 : 0), 0);
+      const sectionAnswered = completedQuestions.reduce((total, question, index) =>
+        total + (question.test === test && completedAnswers[index] !== null ? 1 : 0), 0);
       recordActivityQuestions("tryout", test, sectionAnswered);
     });
   } else {
@@ -2235,8 +2473,8 @@ function finishQuiz(expired = false) {
   $("score-scale").textContent = isCatSimulation ? `/ ${CAT_TOTAL_SCORE}` : "/ 100";
   $("correct-label").textContent = isCatSimulation ? "Jawaban terisi" : "Jawaban benar";
   $("correct-value").textContent = isCatSimulation
-    ? `${answeredCount} / ${sessionQuestions.length}`
-    : `${correct} / ${sessionQuestions.length}`;
+    ? `${resultAnsweredCount} / ${completedQuestions.length}`
+    : `${resultCorrect} / ${completedQuestions.length}`;
   $("result-test").textContent = isCatSimulation ? "Simulasi CAT" : selectedTest;
   $("result-source").textContent = isCatSimulation
     ? `${CAT_TOTAL_QUESTION_COUNT} soal · ${CAT_CONFIG.durationSeconds / 60} menit`
@@ -2253,24 +2491,23 @@ function finishQuiz(expired = false) {
       : "Setiap latihan membawamu selangkah lebih siap.";
   const breakdown = $("cat-result-breakdown");
   breakdown.classList.toggle("hidden", !isCatSimulation);
-  breakdown.innerHTML = isCatSimulation
-    ? CAT_TESTS.map((test) => {
-      const passed = catScores[test] >= CAT_CONFIG.passingScores[test];
-      return `<div class="cat-score-line ${passed ? "passed" : "below-target"}"><strong>${test}</strong><span>${catScores[test]} / ${CAT_SCORE_MAXIMUMS[test]}</span><small>Ambang ${CAT_CONFIG.passingScores[test]} · ${passed ? "Tercapai" : "Belum tercapai"}</small></div>`;
-    }).join("")
-    : "";
+  if (isCatSimulation) renderCatResultBreakdown(resultCatScores);
+  else breakdown.innerHTML = "";
 
   const history = readStored(STORAGE.history, []);
-  const completedAt = new Date().toISOString();
+  const completedAt = grade ? grade.completedAt : new Date().toISOString();
   history.unshift({
-    email: currentUser(),
-    test: isCatSimulation ? "CAT" : selectedTest,
-    correct,
+    email: userEmail,
+    test: completedTest,
+    correct: resultCorrect,
     score,
-    questionCount: sessionQuestions.length,
-    answeredCount,
+    questionCount: completedQuestions.length,
+    answeredCount: resultAnsweredCount,
     categoryStats,
-    ...(isCatSimulation ? { scores: catScores } : {}),
+    ...(isCatSimulation ? { scores: resultCatScores } : {}),
+    resultId: attemptId,
+    xpAwarded: grade ? grade.xpAwarded : 0,
+    verified: Boolean(grade),
     completedAt,
     date: new Intl.DateTimeFormat("id-ID", { day: "numeric", month: "short", year: "numeric" }).format(new Date())
   });
@@ -2280,32 +2517,33 @@ function finishQuiz(expired = false) {
   const answerKeysUnlocked = !isStarter || hasCompletedAllTestTypes();
 
   const review = $("review-list");
-  const needsReview = sessionQuestions.filter((question, index) => {
-    if (!isCatSimulation || question.test !== "TKP") return answers[index] !== question.answer;
-    return answers[index] === null || answers[index] !== question.answer;
+  const needsReview = completedQuestions.filter((question, index) => {
+    if (!isCatSimulation || question.test !== "TKP") return completedAnswers[index] !== question.answer;
+    return completedAnswers[index] === null || completedAnswers[index] !== question.answer;
   }).length;
   $("review-count").textContent = `${needsReview} perlu ditinjau`;
   review.classList.toggle("hidden", isStarter && !answerKeysUnlocked);
   $("review-upgrade-gate").classList.toggle("hidden", !isStarter || answerKeysUnlocked);
   $("review-upgrade-available").classList.toggle("hidden", !isStarter || !answerKeysUnlocked);
-  review.innerHTML = isStarter && !answerKeysUnlocked ? "" : sessionQuestions.map((question, index) => {
-    const isCorrect = answers[index] === question.answer;
+  review.innerHTML = isStarter && !answerKeysUnlocked ? "" : completedQuestions.map((question, index) => {
+    const answer = completedAnswers[index];
+    const isCorrect = answer === question.answer;
     const tkpPoints = isCatSimulation && question.test === "TKP"
-      ? answers[index] === null ? 0 : isCorrect ? 5 : 1
+      ? answer === null ? 0 : isCorrect ? 5 : 1
       : null;
     const reviewClass = tkpPoints !== null
-      ? tkpPoints === 5 ? "correct" : answers[index] === null ? "incorrect" : "partial"
+      ? tkpPoints === 5 ? "correct" : answer === null ? "incorrect" : "partial"
       : isCorrect ? "correct" : "incorrect";
     const status = tkpPoints !== null
       ? `Poin TKP ${tkpPoints}/5`
       : isCorrect ? "✓ Benar" : "✕ Perlu dipelajari";
-    const yourAnswer = answers[index] === null ? "Belum dijawab" : `${LETTERS[answers[index]] || answers[index] + 1}. ${question.options[answers[index]]}`;
+    const yourAnswer = answer === null ? "Belum dijawab" : `${LETTERS[answer] || answer + 1}. ${question.options[answer]}`;
     const keyAnswer = `${LETTERS[question.answer] || question.answer + 1}. ${question.options[question.answer]}`;
     const questionFigure = question.figureSequence
       ? `<div class="review-figure">${renderFigureMarkup(question.figureSequence, "Urutan gambar soal figural", true)}</div>`
       : "";
-    const answerFigure = question.figureOptions && answers[index] !== null
-      ? `<div class="review-figure">${renderFigureMarkup(question.figureOptions[answers[index]], "Gambar jawaban yang dipilih")}</div>`
+    const answerFigure = question.figureOptions && answer !== null
+      ? `<div class="review-figure">${renderFigureMarkup(question.figureOptions[answer], "Gambar jawaban yang dipilih")}</div>`
       : "";
     const keyFigure = question.figureOptions
       ? `<div class="review-figure">${renderFigureMarkup(question.figureOptions[question.answer], "Gambar kunci jawaban")}</div>`
@@ -2322,9 +2560,10 @@ function finishQuiz(expired = false) {
   }).join("");
   showScreen("result-view");
   $("leaderboard-submit-message").classList.remove("success");
-  if (currentUser()) {
-    if (isCatSimulation) saveCatLeaderboardScore(score, catScores);
-    else saveLeaderboardScore(selectedTest, score);
+  if (grade) {
+    renderVerifiedTryout(grade, savedResult.duplicate);
+  } else {
+    showTryoutSaveError(saveError || new Error("Sesi tryout tidak dapat diverifikasi."), submission);
   }
 }
 
@@ -2387,6 +2626,11 @@ function initialize() {
   $("upgrade-dialog-close").addEventListener("click", () => $("upgrade-dialog").close());
   $("upgrade-dialog").addEventListener("click", (event) => {
     if (event.target === $("upgrade-dialog")) $("upgrade-dialog").close();
+  });
+  $("rank-up-close").addEventListener("click", () => $("rank-up-dialog").close());
+  $("rank-up-confirm").addEventListener("click", () => $("rank-up-dialog").close());
+  $("rank-up-dialog").addEventListener("click", (event) => {
+    if (event.target === $("rank-up-dialog")) $("rank-up-dialog").close();
   });
   document.querySelectorAll(".upgrade-account-button").forEach((button) => {
     button.addEventListener("click", showUpgradeOptions);
@@ -2526,6 +2770,7 @@ function initialize() {
     if (unanswered && !window.confirm(`Masih ada ${unanswered} soal belum dijawab. Selesaikan tryout sekarang?`)) return;
     finishQuiz();
   });
+  $("xp-result-retry-button").addEventListener("click", retryTryoutSave);
   $("quit-button").addEventListener("click", () => {
     if (window.confirm("Keluar dari sesi? Jawabanmu yang belum dikirim tidak akan disimpan.")) {
       clearInterval(timerId);

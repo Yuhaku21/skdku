@@ -3,34 +3,12 @@ const { redisCommand } = require("../lib/redis");
 const { sendJson } = require("../lib/http");
 
 const USERS_KEY = "ruangskd:users";
-const LEADERBOARD_KEY = "ruangskd:leaderboard:v2";
 const LEADERBOARD_NAMES_KEY = "ruangskd:leaderboard:names";
 const LEADERBOARD_SCORES_KEY = "ruangskd:leaderboard:scores:v2";
 const CAT_LEADERBOARD_KEY = "ruangskd:leaderboard:cat:v2";
 const CAT_SCORES_KEY = "ruangskd:leaderboard:cat-scores:v2";
-const MAX_BODY_BYTES = 2048;
 const CERTIFICATE_TARGETS = { TIU: 80, TKP: 156, TWK: 65 };
 const CAT_SCORE_MAXIMUMS = { TWK: 150, TIU: 175, TKP: 225 };
-const CAT_TOTAL_SCORE_MAXIMUM = Object.values(CAT_SCORE_MAXIMUMS)
-  .reduce((total, score) => total + score, 0);
-const SAVE_ACCUMULATED_SCORE_SCRIPT = [
-  "redis.call('HINCRBY', KEYS[2], ARGV[1] .. ':' .. ARGV[2], ARGV[3])",
-  "local total = 0",
-  "for _, test in ipairs({'TIU', 'TKP', 'TWK'}) do",
-  "  total = total + tonumber(redis.call('HGET', KEYS[2], ARGV[1] .. ':' .. test) or '0')",
-  "end",
-  "if ARGV[5] == '1' then",
-  "  redis.call('ZADD', KEYS[1], total, ARGV[1])",
-  "end",
-  "redis.call('HSET', KEYS[3], ARGV[1], ARGV[4])",
-  "return total"
-].join("\n");
-const SAVE_CAT_SCORE_SCRIPT = [
-  "redis.call('ZADD', KEYS[1], ARGV[1], ARGV[2])",
-  "redis.call('HSET', KEYS[2], ARGV[2] .. ':TWK', ARGV[3], ARGV[2] .. ':TIU', ARGV[4], ARGV[2] .. ':TKP', ARGV[5])",
-  "redis.call('HSET', KEYS[3], ARGV[2], ARGV[6])",
-  "return ARGV[1]"
-].join("\n");
 
 async function getLeaderboard(currentEmail = null) {
   const entries = await redisCommand(["ZREVRANGE", CAT_LEADERBOARD_KEY, 0, -1, "WITHSCORES"]);
@@ -135,99 +113,33 @@ async function getSessionValidity(session) {
 }
 
 module.exports = async function leaderboardHandler(request, response) {
-  if (request.method !== "GET" && request.method !== "POST") {
-    response.setHeader("Allow", "GET, POST");
+  if (request.method !== "GET") {
+    response.setHeader("Allow", "GET");
     sendJson(response, 405, { error: "Metode tidak diizinkan." });
     return;
   }
 
   try {
-    if (request.method === "GET") {
-      const session = await getSession(request);
-      const authenticatedUser = session && session.role === "user" && session.email;
-      const progress = authenticatedUser
-        ? await getUserProgress(session.email)
-        : null;
-      const validity = authenticatedUser ? await getSessionValidity(session) : null;
-      const certificateEligible = validity === "forever" && progress
-        && Object.entries(CERTIFICATE_TARGETS).every(([test, target]) => progress[test] >= target);
-      const leaderboard = await getLeaderboard(authenticatedUser ? session.email : null);
-      sendJson(response, 200, {
-        users: leaderboard.users,
-        leaderboard: {
-          rank: leaderboard.rank,
-          participantCount: leaderboard.participantCount
-        },
-        progress,
-        certificateEligible: Boolean(certificateEligible),
-        certificateName: authenticatedUser ? session.name : null
-      });
-      return;
-    }
-    if (!/^application\/json(?:\s*;|$)/i.test(request.headers["content-type"] || "")) {
-      sendJson(response, 400, { error: "Gunakan Content-Type application/json." });
-      return;
-    }
     const session = await getSession(request);
-    if (!session || session.role !== "user" || !session.email || !session.name) {
-      sendJson(response, 401, { error: "Masuk sebagai pengguna untuk menyimpan skor." });
-      return;
-    }
-    const validity = await getSessionValidity(session);
-
-    const payload = request.body;
-    if (!payload || typeof payload !== "object" || Array.isArray(payload)
-      || Buffer.byteLength(JSON.stringify(payload), "utf8") > MAX_BODY_BYTES
-      || !Number.isInteger(payload.score) || payload.score < 0
-      || (payload.test === "CAT"
-        ? payload.score > CAT_TOTAL_SCORE_MAXIMUM || !payload.scores || typeof payload.scores !== "object"
-          || Array.isArray(payload.scores)
-          || Object.keys(CAT_SCORE_MAXIMUMS).some((test) => !Number.isInteger(payload.scores[test])
-            || payload.scores[test] < 0 || payload.scores[test] > CAT_SCORE_MAXIMUMS[test])
-          || Object.values(CAT_SCORE_MAXIMUMS).length !== Object.keys(payload.scores).length
-          || Object.entries(CAT_SCORE_MAXIMUMS).reduce((total, [test]) => total + payload.scores[test], 0) !== payload.score
-        : !["TIU", "TKP", "TWK"].includes(payload.test) || payload.score > 100)) {
-      sendJson(response, 400, { error: "Skor tryout tidak valid." });
-      return;
-    }
-
-    if (payload.test === "CAT") {
-      if (!["7-days", "forever"].includes(validity)) {
-        sendJson(response, 403, { error: "Simulasi CAT dan leaderboard hanya tersedia untuk paket Tempur dan Victory." });
-        return;
-      }
-      await redisCommand([
-        "EVAL",
-        SAVE_CAT_SCORE_SCRIPT,
-        3,
-        CAT_LEADERBOARD_KEY,
-        CAT_SCORES_KEY,
-        LEADERBOARD_NAMES_KEY,
-        payload.score,
-        session.email,
-        payload.scores.TWK,
-        payload.scores.TIU,
-        payload.scores.TKP,
-        session.name
-      ]);
-      sendJson(response, 200, { success: true, leaderboardEligible: true });
-      return;
-    }
-
-    await redisCommand([
-      "EVAL",
-      SAVE_ACCUMULATED_SCORE_SCRIPT,
-      3,
-      LEADERBOARD_KEY,
-      LEADERBOARD_SCORES_KEY,
-      LEADERBOARD_NAMES_KEY,
-      session.email,
-      payload.test,
-      payload.score,
-      session.name,
-      validity === "forever" ? 1 : 0
-    ]);
-    sendJson(response, 200, { success: true, leaderboardEligible: validity === "forever" });
+    const authenticatedUser = session && session.role === "user" && session.email;
+    const progress = authenticatedUser
+      ? await getUserProgress(session.email)
+      : null;
+    const validity = authenticatedUser ? await getSessionValidity(session) : null;
+    const certificateEligible = validity === "forever" && progress
+      && Object.entries(CERTIFICATE_TARGETS).every(([test, target]) => progress[test] >= target);
+    const leaderboard = await getLeaderboard(authenticatedUser ? session.email : null);
+    sendJson(response, 200, {
+      users: leaderboard.users,
+      leaderboard: {
+        rank: leaderboard.rank,
+        participantCount: leaderboard.participantCount
+      },
+      progress,
+      certificateEligible: Boolean(certificateEligible),
+      certificateName: authenticatedUser ? session.name : null
+    });
+    return;
   } catch (error) {
     if (error.statusCode === 503) {
       sendJson(response, 503, { error: error.message });
