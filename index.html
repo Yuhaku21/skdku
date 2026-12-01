@@ -287,7 +287,8 @@
                 <input id="auth-password" class="form-input" type="password" autocomplete="current-password" placeholder="Minimal 10 karakter" minlength="10" required />
                 <button class="password-toggle" type="button" data-password-toggle aria-label="Tampilkan kata sandi" aria-pressed="false"><svg class="password-toggle-icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M16 8s-3-5.5-8-5.5S0 8 0 8s3 5.5 8 5.5S16 8 16 8" /><path d="M8 5.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5" /><path class="password-toggle-slash" d="m2 2 12 12" hidden /></svg></button>
               </div>
-              <p class="form-message" id="auth-message" aria-live="polite"></p>
+              <div class="captcha-widget" data-turnstile aria-label="Verifikasi anti-bot">Memuat verifikasi...</div>
+              <p class="form-message" id="auth-message" data-captcha-message aria-live="polite"></p>
               <button class="button button-primary button-wide" id="auth-submit" type="submit">Masuk ke akun <span>→</span></button>
             </form>
           </div>
@@ -318,7 +319,8 @@
                 <input id="starter-register-password-confirm" class="form-input" type="password" autocomplete="new-password" minlength="10" maxlength="128" placeholder="Masukkan ulang kata sandi" required />
                 <button class="password-toggle" type="button" data-password-toggle aria-label="Tampilkan kata sandi" aria-pressed="false"><svg class="password-toggle-icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M16 8s-3-5.5-8-5.5S0 8 0 8s3 5.5 8 5.5S16 8 16 8" /><path d="M8 5.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5" /><path class="password-toggle-slash" d="m2 2 12 12" hidden /></svg></button>
               </div>
-              <p class="form-message" id="starter-register-message" aria-live="polite"></p>
+              <div class="captcha-widget" data-turnstile aria-label="Verifikasi anti-bot">Memuat verifikasi...</div>
+              <p class="form-message" id="starter-register-message" data-captcha-message aria-live="polite"></p>
               <button class="button button-primary button-wide" type="submit">Daftar dan mulai <span>→</span></button>
             </form>
             <form class="hidden" id="starter-login-form">
@@ -329,7 +331,8 @@
                 <input id="starter-login-password" class="form-input" type="password" autocomplete="current-password" placeholder="Minimal 10 karakter" minlength="10" required />
                 <button class="password-toggle" type="button" data-password-toggle aria-label="Tampilkan kata sandi" aria-pressed="false"><svg class="password-toggle-icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M16 8s-3-5.5-8-5.5S0 8 0 8s3 5.5 8 5.5S16 8 16 8" /><path d="M8 5.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5" /><path class="password-toggle-slash" d="m2 2 12 12" hidden /></svg></button>
               </div>
-              <p class="form-message" id="starter-login-message" aria-live="polite"></p>
+              <div class="captcha-widget" data-turnstile aria-label="Verifikasi anti-bot">Memuat verifikasi...</div>
+              <p class="form-message" id="starter-login-message" data-captcha-message aria-live="polite"></p>
               <button class="button button-primary button-wide" type="submit">Masuk ke Starter <span>→</span></button>
             </form>
             <p class="tiny-note">Paket Starter hanya berlaku 1 hari sejak pendaftaran. Satu email hanya dapat digunakan untuk satu akun.</p>
@@ -838,6 +841,7 @@
       </div>
     </section>
     <script src="password-toggle.js"></script>
+    <script src="captcha.js"></script>
     <script src="app.js"></script>
   </body>
 </html>

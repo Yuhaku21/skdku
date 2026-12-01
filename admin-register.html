@@ -54,7 +54,8 @@
                   <input id="admin-password" class="form-input" type="password" autocomplete="current-password" required />
                   <button class="password-toggle" type="button" data-password-toggle aria-label="Tampilkan kata sandi" aria-pressed="false"><svg class="password-toggle-icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M16 8s-3-5.5-8-5.5S0 8 0 8s3 5.5 8 5.5S16 8 16 8" /><path d="M8 5.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5" /><path class="password-toggle-slash" d="m2 2 12 12" hidden /></svg></button>
                 </div>
-                <p class="form-message" id="admin-login-message" aria-live="polite"></p>
+                <div class="captcha-widget" data-turnstile aria-label="Verifikasi anti-bot">Memuat verifikasi...</div>
+                <p class="form-message" id="admin-login-message" data-captcha-message aria-live="polite"></p>
                 <button class="button button-primary button-wide" type="submit">Login admin <span>→</span></button>
               </form>
             </section>
@@ -81,7 +82,8 @@
                     <option value="7-days">7 hari</option>
                     <option value="forever">Selamanya</option>
                   </select>
-                  <p class="form-message" id="create-user-message" aria-live="polite"></p>
+                  <div class="captcha-widget" data-turnstile aria-label="Verifikasi anti-bot">Memuat verifikasi...</div>
+                  <p class="form-message" id="create-user-message" data-captcha-message aria-live="polite"></p>
                   <button class="button button-primary button-wide" type="submit">Buat akun <span>→</span></button>
                 </form>
               </div>
@@ -145,6 +147,7 @@
       </form>
     </dialog>
     <script src="password-toggle.js"></script>
+    <script src="captcha.js"></script>
     <script src="admin-register.js"></script>
   </body>
 </html>

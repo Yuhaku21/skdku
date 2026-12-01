@@ -3,12 +3,9 @@ const { createSession, destroySession, getSession } = require("../lib/session");
 const { redisCommand } = require("../lib/redis");
 const { sendJson } = require("../lib/http");
 const { ensureProfilePhotoId } = require("../lib/profile-photo");
-const { getEmailConfiguration, sendVerificationEmail } = require("../lib/email");
+const { verifyTurnstileToken } = require("../lib/turnstile");
 
 const USERS_KEY = "ruangskd:users";
-const EMAIL_VERIFICATION_KEY = "ruangskd:email-verification:";
-const EMAIL_VERIFICATION_TTL_SECONDS = 24 * 60 * 60;
-const EMAIL_VERIFICATION_COOLDOWN_MS = 60 * 1000;
 const PASSWORD_ITERATIONS = 120000;
 const MAX_BODY_BYTES = 8192;
 const MIN_PASSWORD_LENGTH = 10;
@@ -26,48 +23,6 @@ function safeEqual(first, second) {
   const firstHash = crypto.createHash("sha256").update(first).digest();
   const secondHash = crypto.createHash("sha256").update(second).digest();
   return crypto.timingSafeEqual(firstHash, secondHash);
-}
-
-function getEmailVerificationKey(tokenHash) {
-  return `${EMAIL_VERIFICATION_KEY}${tokenHash}`;
-}
-
-async function requestEmailVerification(email, account) {
-  getEmailConfiguration();
-  const now = Date.now();
-  if (Number.isSafeInteger(account.emailVerificationSentAt)
-    && now - account.emailVerificationSentAt < EMAIL_VERIFICATION_COOLDOWN_MS) {
-    return false;
-  }
-
-  const token = crypto.randomBytes(32).toString("base64url");
-  const tokenHash = crypto.createHash("sha256").update(token).digest("hex");
-  const tokenKey = getEmailVerificationKey(tokenHash);
-  const pendingAccount = {
-    ...account,
-    emailVerified: false,
-    emailVerificationTokenHash: tokenHash,
-    emailVerificationSentAt: now
-  };
-  await redisCommand(["HSET", USERS_KEY, email, JSON.stringify(pendingAccount)]);
-  await redisCommand(["SET", tokenKey, email, "EX", EMAIL_VERIFICATION_TTL_SECONDS]);
-  try {
-    await sendVerificationEmail(email, account.name, token);
-  } catch (error) {
-    const stored = await redisCommand(["HGET", USERS_KEY, email]);
-    if (stored) {
-      const currentAccount = JSON.parse(stored);
-      if (currentAccount.emailVerificationTokenHash === tokenHash) {
-        const retryableAccount = { ...currentAccount };
-        delete retryableAccount.emailVerificationTokenHash;
-        delete retryableAccount.emailVerificationSentAt;
-        await redisCommand(["HSET", USERS_KEY, email, JSON.stringify(retryableAccount)]);
-      }
-    }
-    await redisCommand(["DEL", tokenKey]);
-    throw error;
-  }
-  return true;
 }
 
 function hashPassword(password, salt) {
@@ -127,6 +82,18 @@ function readPayload(request, response) {
   return payload;
 }
 
+async function requireCaptcha(payload, response) {
+  if (typeof payload.captchaToken !== "string" || payload.captchaToken.length === 0) {
+    sendJson(response, 400, { error: "Centang verifikasi CAPTCHA sebelum melanjutkan." });
+    return false;
+  }
+  if (!await verifyTurnstileToken(payload.captchaToken)) {
+    sendJson(response, 403, { error: "Verifikasi CAPTCHA gagal. Centang CAPTCHA lalu coba lagi." });
+    return false;
+  }
+  return true;
+}
+
 async function loginAdmin(request, response, payload) {
   const username = process.env.ADMIN_USERNAME;
   const password = process.env.ADMIN_PASSWORD;
@@ -134,6 +101,7 @@ async function loginAdmin(request, response, payload) {
     sendJson(response, 503, { error: "Konfigurasi admin belum lengkap atau password belum cukup kuat." });
     return;
   }
+  if (!await requireCaptcha(payload, response)) return;
   if (typeof payload.username !== "string" || typeof payload.password !== "string"
     || !safeEqual(payload.username, username) || !safeEqual(payload.password, password)) {
     sendJson(response, 401, { error: "Username atau password admin tidak sesuai." });
@@ -151,6 +119,7 @@ async function loginUser(request, response, payload) {
     sendJson(response, 400, { error: "Masukkan email dan password yang valid." });
     return;
   }
+  if (!await requireCaptcha(payload, response)) return;
   const stored = await redisCommand(["HGET", USERS_KEY, email]);
   const account = stored ? JSON.parse(stored) : null;
   if (!account || typeof account.name !== "string" || typeof account.salt !== "string"
@@ -161,15 +130,6 @@ async function loginUser(request, response, payload) {
   }
   if (payload.action === "starter-login" && getAccountValidity(account) !== "1-day") {
     sendJson(response, 403, { error: "Halaman ini hanya untuk akun paket Starter." });
-    return;
-  }
-  if (account.emailVerified === false) {
-    const sent = await requestEmailVerification(email, account);
-    sendJson(response, 403, {
-      error: sent
-        ? "Email belum diverifikasi. Tautan verifikasi telah dikirim; periksa inbox atau folder spam."
-        : "Email belum diverifikasi. Periksa inbox atau folder spam; jika belum menerima, coba masuk lagi setelah satu menit untuk meminta tautan baru."
-    });
     return;
   }
   const expiresAt = account.expiresAt === undefined ? null : account.expiresAt;
@@ -200,6 +160,8 @@ async function registerStarterUser(request, response, payload) {
     return;
   }
 
+  if (!await requireCaptcha(payload, response)) return;
+
   const expiresAt = Date.now() + ACCOUNT_VALIDITY_MS["1-day"];
   const salt = crypto.randomBytes(16).toString("hex");
   const passwordHash = await hashPassword(password, salt);
@@ -209,18 +171,24 @@ async function registerStarterUser(request, response, payload) {
     passwordHash,
     validity: "1-day",
     expiresAt,
-    profilePhotoId: crypto.randomUUID(),
-    emailVerified: false
+    profilePhotoId: crypto.randomUUID()
   };
-  getEmailConfiguration();
   const created = await redisCommand(["HSETNX", USERS_KEY, email, JSON.stringify(account)]);
   if (created !== 1) {
     sendJson(response, 409, { error: "Email sudah terdaftar. Silakan masuk atau gunakan email lain." });
     return;
   }
 
-  await requestEmailVerification(email, account);
-  sendJson(response, 201, { verificationRequired: true, email });
+  const user = {
+    role: "user",
+    email,
+    name,
+    validity: account.validity,
+    expiresAt,
+    profilePhotoId: null
+  };
+  await createSession(request, response, user);
+  sendJson(response, 201, { user });
 }
 
 async function createUser(request, response, payload) {
@@ -240,6 +208,8 @@ async function createUser(request, response, payload) {
     return;
   }
 
+  if (!await requireCaptcha(payload, response)) return;
+
   const expiresAt = ACCOUNT_VALIDITY_MS[validity] === null ? null : Date.now() + ACCOUNT_VALIDITY_MS[validity];
   const salt = crypto.randomBytes(16).toString("hex");
   const passwordHash = await hashPassword(password, salt);
@@ -249,59 +219,14 @@ async function createUser(request, response, payload) {
     passwordHash,
     validity,
     expiresAt,
-    profilePhotoId: crypto.randomUUID(),
-    emailVerified: false
+    profilePhotoId: crypto.randomUUID()
   };
-  getEmailConfiguration();
   const created = await redisCommand(["HSETNX", USERS_KEY, email, JSON.stringify(account)]);
   if (created !== 1) {
     sendJson(response, 409, { error: "Email tersebut sudah memiliki akun." });
     return;
   }
-  await requestEmailVerification(email, account);
   sendJson(response, 201, { user: { email, name, validity, expiresAt } });
-}
-
-async function verifyEmail(response, payload) {
-  const token = typeof payload.token === "string" ? payload.token : "";
-  if (!/^[A-Za-z0-9_-]{43}$/.test(token)) {
-    sendJson(response, 400, { error: "Tautan verifikasi tidak valid atau sudah kedaluwarsa." });
-    return;
-  }
-  const tokenHash = crypto.createHash("sha256").update(token).digest("hex");
-  const tokenKey = getEmailVerificationKey(tokenHash);
-  const email = await redisCommand(["GET", tokenKey]);
-  if (typeof email !== "string") {
-    sendJson(response, 400, { error: "Tautan verifikasi tidak valid atau sudah kedaluwarsa." });
-    return;
-  }
-  const stored = await redisCommand(["HGET", USERS_KEY, email]);
-  if (!stored) {
-    await redisCommand(["DEL", tokenKey]);
-    sendJson(response, 400, { error: "Tautan verifikasi tidak valid atau sudah kedaluwarsa." });
-    return;
-  }
-  const account = JSON.parse(stored);
-  if (account.emailVerified !== false || account.emailVerificationTokenHash !== tokenHash) {
-    await redisCommand(["DEL", tokenKey]);
-    sendJson(response, 400, { error: "Tautan verifikasi tidak valid atau sudah kedaluwarsa." });
-    return;
-  }
-  const emailVerifiedAt = Date.now();
-  const validity = getAccountValidity(account);
-  const verifiedAccount = {
-    ...account,
-    emailVerified: true,
-    emailVerifiedAt,
-    expiresAt: ACCOUNT_VALIDITY_MS[validity] === null
-      ? null
-      : emailVerifiedAt + ACCOUNT_VALIDITY_MS[validity]
-  };
-  delete verifiedAccount.emailVerificationTokenHash;
-  delete verifiedAccount.emailVerificationSentAt;
-  await redisCommand(["HSET", USERS_KEY, email, JSON.stringify(verifiedAccount)]);
-  await redisCommand(["DEL", tokenKey]);
-  sendJson(response, 200, { success: true });
 }
 
 async function upgradeUser(request, response, payload) {
@@ -420,7 +345,6 @@ module.exports = async function authHandler(request, response) {
     if (payload.action === "create-user") return await createUser(request, response, payload);
     if (payload.action === "upgrade-user") return await upgradeUser(request, response, payload);
     if (payload.action === "change-user-password") return await changeUserPassword(request, response, payload);
-    if (payload.action === "verify-email") return await verifyEmail(response, payload);
     if (payload.action === "list-users") return await listUsers(request, response);
     if (payload.action === "logout") {
       await destroySession(request, response);
@@ -431,7 +355,7 @@ module.exports = async function authHandler(request, response) {
   } catch (error) {
     console.error("API autentikasi gagal:", error);
     sendJson(response, error.statusCode || 502, {
-      error: error.statusCode === 403 || error.statusCode === 503
+      error: [400, 403, 503].includes(error.statusCode)
         ? error.message
         : "Autentikasi tidak dapat diproses saat ini."
     });

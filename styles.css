@@ -239,6 +239,7 @@ main { flex: 1; }
 .starter-auth-tab { min-height: 36px; border: 0; border-radius: 7px; background: transparent; color: #858b98; font-size: 11px; font-weight: 700; }
 .starter-auth-tab.active { background: var(--paper); color: var(--violet); box-shadow: 0 1px 5px #17203314; }
 .starter-auth-card .tiny-note { margin-top: 15px; }
+.captcha-widget { min-height: 65px; margin-top: 16px; color: var(--muted); font-size: 11px; }
 .auth-aside { position: relative; overflow: hidden; min-height: 440px; display: flex; flex-direction: column; justify-content: center; padding: 42px; border-radius: 25px; background: #ecebff; }
 .eyebrow, .section-kicker { color: var(--violet); font-size: 10px; letter-spacing: 1.5px; font-weight: 700; }
 .eyebrow { display: flex; align-items: center; gap: 8px; }

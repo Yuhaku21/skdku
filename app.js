@@ -628,17 +628,23 @@ function scheduleAccountExpiry(expiresAt) {
 
 async function handleAuth(event) {
   event.preventDefault();
+  const form = event.currentTarget;
+  const captchaToken = window.turnstileCaptcha.token(form);
   const email = $("auth-email").value.trim().toLowerCase();
   const password = $("auth-password").value;
   const message = $("auth-message");
   message.classList.remove("success");
   message.textContent = "";
+  if (!captchaToken) {
+    message.textContent = "Centang verifikasi CAPTCHA sebelum masuk.";
+    return;
+  }
 
   try {
     const response = await fetch("/api/auth", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ action: "user-login", email, password })
+      body: JSON.stringify({ action: "user-login", email, password, captchaToken })
     });
     const result = await readApiJson(response);
     if (!response.ok || !result.user || result.user.role !== "user") {
@@ -654,6 +660,8 @@ async function handleAuth(event) {
     showDashboard();
   } catch (error) {
     message.textContent = error.message || "Login tidak dapat diproses saat ini.";
+  } finally {
+    window.turnstileCaptcha.reset(form);
   }
 }
 
@@ -1449,6 +1457,7 @@ function showLanding() {
 function showLogin() {
   syncHeader();
   showScreen("auth-view");
+  window.turnstileCaptcha.render($("auth-form"));
   $("auth-email").focus();
 }
 
@@ -1486,6 +1495,7 @@ function setStarterAuthMode(mode) {
   $("starter-auth-description").textContent = isRegister
     ? "Akses latihan selama 1 hari dengan 10 soal per sesi."
     : "Masuk dengan akun Starter yang masih berlaku.";
+  window.turnstileCaptcha.render(isRegister ? $("starter-register-form") : $("starter-login-form"));
   if (isRegister) $("starter-register-name").focus();
   else $("starter-login-email").focus();
 }
@@ -1533,6 +1543,11 @@ async function handleStarterRegister(event) {
     message.textContent = "Kata sandi dan ulangannya belum sama.";
     return;
   }
+  const captchaToken = window.turnstileCaptcha.token(form);
+  if (!captchaToken) {
+    message.textContent = "Centang verifikasi CAPTCHA sebelum mendaftar.";
+    return;
+  }
 
   const submitButton = form.querySelector('button[type="submit"]');
   submitButton.disabled = true;
@@ -1540,17 +1555,11 @@ async function handleStarterRegister(event) {
     const response = await fetch("/api/auth", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ action: "starter-register", name, email, password })
+      body: JSON.stringify({ action: "starter-register", name, email, password, captchaToken })
     });
     const result = await readApiJson(response);
     if (!response.ok) {
       throw new Error(result.error || "Pendaftaran Starter tidak berhasil.");
-    }
-    if (result.verificationRequired === true) {
-      form.reset();
-      message.textContent = `Pendaftaran berhasil. Tautan verifikasi telah dikirim ke ${result.email}. Verifikasi email sebelum masuk; periksa juga folder spam.`;
-      message.classList.add("success");
-      return;
     }
     if (!result.user || result.user.role !== "user" || result.user.validity !== "1-day") {
       throw new Error("Server tidak mengembalikan status pendaftaran yang valid.");
@@ -1560,6 +1569,7 @@ async function handleStarterRegister(event) {
   } catch (error) {
     message.textContent = error.message || "Pendaftaran tidak dapat diproses saat ini.";
   } finally {
+    window.turnstileCaptcha.reset(form);
     submitButton.disabled = false;
   }
 }
@@ -1570,6 +1580,11 @@ async function handleStarterLogin(event) {
   const message = $("starter-login-message");
   message.classList.remove("success");
   message.textContent = "";
+  const captchaToken = window.turnstileCaptcha.token(form);
+  if (!captchaToken) {
+    message.textContent = "Centang verifikasi CAPTCHA sebelum masuk.";
+    return;
+  }
   const email = $("starter-login-email").value.trim().toLowerCase();
   const password = $("starter-login-password").value;
   const submitButton = form.querySelector('button[type="submit"]');
@@ -1578,7 +1593,7 @@ async function handleStarterLogin(event) {
     const response = await fetch("/api/auth", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ action: "starter-login", email, password })
+      body: JSON.stringify({ action: "starter-login", email, password, captchaToken })
     });
     const result = await readApiJson(response);
     if (!response.ok || !result.user || result.user.role !== "user" || result.user.validity !== "1-day") {
@@ -1589,6 +1604,7 @@ async function handleStarterLogin(event) {
   } catch (error) {
     message.textContent = error.message || "Login Starter tidak dapat diproses saat ini.";
   } finally {
+    window.turnstileCaptcha.reset(form);
     submitButton.disabled = false;
   }
 }

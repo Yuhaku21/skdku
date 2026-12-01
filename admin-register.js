@@ -28,6 +28,7 @@ function showAdminPanel(user) {
   $("admin-users-section").classList.remove("hidden");
   $("admin-navigation").classList.remove("hidden");
   $("admin-welcome").textContent = `Login sebagai ${user.username}. Buat akun dan berikan kredensialnya kepada pengguna dengan aman.`;
+  window.turnstileCaptcha.render($("create-user-form"));
   loadUserAccounts();
 }
 
@@ -237,43 +238,61 @@ async function handleChangePassword(event) {
 
 async function handleAdminLogin(event) {
   event.preventDefault();
+  const form = event.currentTarget;
   const message = $("admin-login-message");
   message.textContent = "";
+  const captchaToken = window.turnstileCaptcha.token(form);
+  if (!captchaToken) {
+    message.textContent = "Centang verifikasi CAPTCHA sebelum masuk.";
+    return;
+  }
   try {
     const result = await sendAuthRequest({
       action: "admin-login",
       username: $("admin-username").value.trim(),
-      password: $("admin-password").value
+      password: $("admin-password").value,
+      captchaToken
     });
     if (!result.user || result.user.role !== "admin") throw new Error("Server tidak mengembalikan sesi admin yang valid.");
     window.location.assign("/admin");
   } catch (error) {
     message.textContent = error.message || "Login admin gagal.";
+  } finally {
+    window.turnstileCaptcha.reset(form);
   }
 }
 
 async function handleCreateUser(event) {
   event.preventDefault();
+  const form = event.currentTarget;
   const message = $("create-user-message");
   message.classList.remove("success");
   message.textContent = "";
+  const captchaToken = window.turnstileCaptcha.token(form);
+  if (!captchaToken) {
+    message.textContent = "Centang verifikasi CAPTCHA sebelum membuat akun.";
+    return;
+  }
   try {
     const result = await sendAuthRequest({
       action: "create-user",
       name: $("new-user-name").value.trim(),
       email: $("new-user-email").value.trim(),
       password: $("new-user-password").value,
-      validity: $("new-user-validity").value
+      validity: $("new-user-validity").value,
+      captchaToken
     });
     $("create-user-form").reset();
     const duration = result.user.validity === "forever" ? "selamanya" : result.user.validity === "1-day" ? "1 hari" : "7 hari";
-    message.textContent = `Akun ${result.user.email} berhasil dibuat dengan masa berlaku ${duration}. Email verifikasi telah dikirim; pengguna harus memverifikasi email sebelum login. Berikan password awalnya dengan aman.`;
+    message.textContent = `Akun ${result.user.email} berhasil dibuat dengan masa berlaku ${duration}. Berikan password awalnya dengan aman.`;
     message.classList.add("success");
     $("admin-user-email-filter").value = "";
     currentUserPage = 1;
     loadUserAccounts();
   } catch (error) {
     message.textContent = error.message || "Akun tidak dapat dibuat.";
+  } finally {
+    window.turnstileCaptcha.reset(form);
   }
 }
 
@@ -298,6 +317,7 @@ async function restoreAdminSession() {
 }
 
 function initializeAdminPage() {
+  window.turnstileCaptcha.render($("admin-login-form"));
   $("admin-login-form").addEventListener("submit", handleAdminLogin);
   $("create-user-form").addEventListener("submit", handleCreateUser);
   $("admin-users-table-body").addEventListener("click", (event) => {

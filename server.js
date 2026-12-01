@@ -4,6 +4,7 @@ const path = require("node:path");
 const { getSession } = require("./lib/session");
 const { redisCommand } = require("./lib/redis");
 const authHandler = require("./api/auth");
+const publicConfigHandler = require("./api/public-config");
 const leaderboardHandler = require("./api/leaderboard");
 const tryoutHandler = require("./api/tryout");
 const rankHandler = require("./api/rank");
@@ -220,6 +221,11 @@ const server = http.createServer((request, response) => {
     return;
   }
 
+  if (pathname === "/api/public-config") {
+    publicConfigHandler(request, response);
+    return;
+  }
+
   if (pathname === "/api/leaderboard") {
     handleLeaderboardApi(request, response).catch((error) => {
       if (error.statusCode && error.statusCode < 600) {
@@ -307,7 +313,6 @@ const server = http.createServer((request, response) => {
     "/admin": "admin.html",
     "/admin-login": "admin-register.html",
     "/admin-register": "admin-register.html",
-    "/verify-email": "verify-email.html",
     "/bank-soal": "bank-soal.html"
   };
   const relativePath = routeFiles[pathname] || pathname.slice(1);
