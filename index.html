@@ -407,18 +407,6 @@
               <button class="button button-outline" id="home-rank-action" type="button">Simulasi CAT <span aria-hidden="true">→</span></button>
             </div>
           </section>
-          <section class="cat-simulation-card" aria-labelledby="cat-simulation-title">
-            <div class="cat-simulation-copy">
-              <span class="section-kicker">KHUSUS PAKET TEMPUR &amp; VICTORY</span>
-              <h2 id="cat-simulation-title">Simulasi CAT SKD</h2>
-              <p>110 soal dalam 100 menit dengan urutan TWK 30, TIU 35, lalu TKP 45. Gunakan tombol bagian soal untuk berpindah materi. Ambang nilai: TWK 65, TIU 80, TKP 156. Nilai TKP latihan memberi 5 poin untuk opsi terbaik dan 1 poin untuk opsi lain yang dipilih.</p>
-            </div>
-            <button class="button button-primary" id="cat-simulation-start" type="button">Mulai simulasi CAT <span aria-hidden="true">→</span></button>
-            <div class="cat-simulation-locked hidden" id="cat-simulation-locked">
-              <span>Simulasi CAT dan leaderboard tersedia untuk paket Tempur dan Victory.</span>
-              <button class="button button-outline upgrade-account-button" type="button">Lihat pilihan paket <span aria-hidden="true">→</span></button>
-            </div>
-          </section>
           <section class="cat-history-card hidden" id="cat-history-card" aria-labelledby="cat-history-title">
             <div class="section-heading compact">
               <div><span class="section-kicker">PERKEMBANGAN SIMULASI</span><h2 id="cat-history-title">Riwayat simulasi CAT</h2></div>
@@ -509,6 +497,21 @@
             </div>
             <button class="button button-primary" id="print-certificate-button" type="button" disabled>Cetak sertifikat <span aria-hidden="true">→</span></button>
           </section>
+        </section>
+
+        <section class="simulation-view hidden" id="simulation-view">
+          <div class="page-heading simulation-page-heading">
+            <span class="section-kicker">KHUSUS PAKET TEMPUR &amp; VICTORY</span>
+            <h1 id="cat-simulation-title">Simulasi CAT SKD</h1>
+            <p class="muted">110 soal dalam 100 menit dengan urutan TWK 30, TIU 35, lalu TKP 45. Gunakan tombol bagian soal untuk berpindah materi. Ambang nilai: TWK 65, TIU 80, TKP 156. Nilai TKP memberi 5 poin untuk opsi terbaik dan 1 poin untuk opsi lain yang dipilih.</p>
+          </div>
+          <div class="cat-simulation-controls">
+            <button class="button button-primary" id="cat-simulation-start" type="button">Mulai simulasi CAT <span aria-hidden="true">→</span></button>
+            <div class="cat-simulation-locked hidden" id="cat-simulation-locked">
+              <span>Simulasi CAT dan leaderboard tersedia untuk paket Tempur dan Victory.</span>
+              <button class="button button-outline upgrade-account-button" type="button">Lihat pilihan paket <span aria-hidden="true">→</span></button>
+            </div>
+          </div>
         </section>
 
         <section class="practice-view hidden" id="practice-view">
@@ -718,6 +721,7 @@
       <nav class="user-bottom-nav hidden" id="user-bottom-nav" aria-label="Navigasi akun">
         <button type="button" data-nav-screen="dashboard-view"><span class="nav-icon" aria-hidden="true"><i class="bi bi-house-door-fill"></i></span><small>Beranda</small></button>
         <button type="button" data-nav-screen="practice-view"><span class="nav-icon" aria-hidden="true"><i class="bi bi-journal-bookmark-fill"></i></span><small>Latihan</small></button>
+        <button type="button" data-nav-screen="simulation-view"><span class="nav-icon" aria-hidden="true"><i class="bi bi-clipboard2-check-fill"></i></span><small>Simulasi CAT</small></button>
         <button type="button" data-nav-screen="analysis-view"><span class="nav-icon" aria-hidden="true"><i class="bi bi-graph-up-arrow"></i></span><small>Analisis</small></button>
         <button type="button" data-nav-screen="profile-view"><span class="nav-icon" aria-hidden="true"><i class="bi bi-person-circle"></i></span><small>Profil</small></button>
       </nav>

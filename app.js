@@ -153,7 +153,7 @@ const PACKAGES = {
     ]
   }
 };
-const screens = ["landing-view", "auth-view", "starter-auth-view", "dashboard-view", "practice-view", "analysis-view", "profile-view", "reviews-view", "quiz-view", "result-view", "tiu-learning-view"];
+const screens = ["landing-view", "auth-view", "starter-auth-view", "dashboard-view", "simulation-view", "practice-view", "analysis-view", "profile-view", "reviews-view", "quiz-view", "result-view", "tiu-learning-view"];
 
 let selectedTest = "TIU";
 let selectedDifficulty = null;
@@ -298,7 +298,7 @@ function showScreen(screenId) {
   closeMobileMenu();
   $("landing-nav").classList.toggle("hidden", screenId !== "landing-view" || Boolean(currentUser()));
   $("mobile-menu-toggle").classList.toggle("hidden", screenId !== "landing-view" || Boolean(currentUser()));
-  const navScreens = ["dashboard-view", "practice-view", "analysis-view", "profile-view"];
+  const navScreens = ["dashboard-view", "practice-view", "simulation-view", "analysis-view", "profile-view"];
   const showUserNavigation = Boolean(currentUser()) && navScreens.includes(screenId);
   $("user-bottom-nav").classList.toggle("hidden", !showUserNavigation);
   document.body.classList.toggle("has-user-bottom-nav", showUserNavigation);
@@ -683,6 +683,15 @@ function showDashboard() {
   renderCatHistory();
   renderScoreProgress();
   showScreen("dashboard-view");
+}
+
+function showSimulation() {
+  if (!currentUser()) {
+    showLogin();
+    return;
+  }
+  configureAccountAccess();
+  showScreen("simulation-view");
 }
 
 function getLearningProgress(subject, email = currentUser()) {
@@ -3024,6 +3033,7 @@ function initialize() {
     const actions = {
       "dashboard-view": showDashboard,
       "practice-view": showPractice,
+      "simulation-view": showSimulation,
       "analysis-view": showAnalysis,
       "profile-view": showProfile
     };
@@ -3037,11 +3047,8 @@ function initialize() {
     openPracticeSubject(button.dataset.analysisPractice);
   });
   $("home-rank-action").addEventListener("click", () => {
-    if (["7-days", "forever"].includes(currentValidity())) {
-      showDashboard();
-      $("cat-simulation-title").scrollIntoView({ behavior: "smooth", block: "center" });
-    }
-    else showPackageDetails("victory");
+    showSimulation();
+    $("cat-simulation-title").scrollIntoView({ behavior: "smooth", block: "center" });
   });
   $("practice-subject-picker").addEventListener("click", (event) => {
     const button = event.target.closest("[data-practice-subject]");
