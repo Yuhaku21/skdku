@@ -267,6 +267,11 @@ form label { display: block; margin: 16px 0 8px; font-weight: 700; color: #4c586
 .form-input { display: block; width: 100%; height: 45px; border: 1px solid var(--line); border-radius: 9px; padding: 0 13px; outline: none; background: var(--paper); color: var(--ink); font-size: 12px; }
 .form-input:focus { border-color: #9990f1; box-shadow: 0 0 0 3px #6254d918; }
 .form-input::placeholder { color: #b0b7c3; }
+.password-input-wrap { position: relative; }
+.password-input-wrap .form-input { padding-right: 45px; }
+.password-toggle { position: absolute; top: 50%; right: 7px; display: grid; width: 32px; height: 32px; place-items: center; transform: translateY(-50%); border: 0; border-radius: 7px; background: transparent; color: var(--muted); font-size: 16px; }
+.password-toggle:hover, .password-toggle:focus-visible { background: var(--violet-pale); color: var(--violet); }
+.password-toggle:focus-visible { outline: 2px solid var(--violet); outline-offset: 1px; }
 .form-message { min-height: 16px; color: var(--red); font-size: 11px; line-height: 1.5; margin: 8px 0; }
 .form-message.success { color: var(--green); }
 .button-wide { width: 100%; margin-top: 4px; height: 47px; }

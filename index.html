@@ -283,7 +283,10 @@
               <label for="auth-email">Email</label>
               <input id="auth-email" class="form-input" type="email" autocomplete="username" placeholder="nama@email.com" required />
               <label for="auth-password">Kata sandi</label>
-              <input id="auth-password" class="form-input" type="password" autocomplete="current-password" placeholder="Minimal 10 karakter" minlength="10" required />
+              <div class="password-input-wrap">
+                <input id="auth-password" class="form-input" type="password" autocomplete="current-password" placeholder="Minimal 10 karakter" minlength="10" required />
+                <button class="password-toggle" type="button" data-password-toggle aria-label="Tampilkan kata sandi" aria-pressed="false"><i class="bi bi-eye" aria-hidden="true"></i></button>
+              </div>
               <p class="form-message" id="auth-message" aria-live="polite"></p>
               <button class="button button-primary button-wide" id="auth-submit" type="submit">Masuk ke akun <span>→</span></button>
             </form>
@@ -306,9 +309,15 @@
               <label for="starter-register-email">Email</label>
               <input id="starter-register-email" class="form-input" type="email" autocomplete="email" maxlength="254" placeholder="nama@email.com" required />
               <label for="starter-register-password">Kata sandi</label>
-              <input id="starter-register-password" class="form-input" type="password" autocomplete="new-password" minlength="10" maxlength="128" placeholder="Minimal 10 karakter" required />
+              <div class="password-input-wrap">
+                <input id="starter-register-password" class="form-input" type="password" autocomplete="new-password" minlength="10" maxlength="128" placeholder="Minimal 10 karakter" required />
+                <button class="password-toggle" type="button" data-password-toggle aria-label="Tampilkan kata sandi" aria-pressed="false"><i class="bi bi-eye" aria-hidden="true"></i></button>
+              </div>
               <label for="starter-register-password-confirm">Ulangi kata sandi</label>
-              <input id="starter-register-password-confirm" class="form-input" type="password" autocomplete="new-password" minlength="10" maxlength="128" placeholder="Masukkan ulang kata sandi" required />
+              <div class="password-input-wrap">
+                <input id="starter-register-password-confirm" class="form-input" type="password" autocomplete="new-password" minlength="10" maxlength="128" placeholder="Masukkan ulang kata sandi" required />
+                <button class="password-toggle" type="button" data-password-toggle aria-label="Tampilkan kata sandi" aria-pressed="false"><i class="bi bi-eye" aria-hidden="true"></i></button>
+              </div>
               <p class="form-message" id="starter-register-message" aria-live="polite"></p>
               <button class="button button-primary button-wide" type="submit">Daftar dan mulai <span>→</span></button>
             </form>
@@ -316,7 +325,10 @@
               <label for="starter-login-email">Email</label>
               <input id="starter-login-email" class="form-input" type="email" autocomplete="username" placeholder="nama@email.com" required />
               <label for="starter-login-password">Kata sandi</label>
-              <input id="starter-login-password" class="form-input" type="password" autocomplete="current-password" placeholder="Minimal 10 karakter" minlength="10" required />
+              <div class="password-input-wrap">
+                <input id="starter-login-password" class="form-input" type="password" autocomplete="current-password" placeholder="Minimal 10 karakter" minlength="10" required />
+                <button class="password-toggle" type="button" data-password-toggle aria-label="Tampilkan kata sandi" aria-pressed="false"><i class="bi bi-eye" aria-hidden="true"></i></button>
+              </div>
               <p class="form-message" id="starter-login-message" aria-live="polite"></p>
               <button class="button button-primary button-wide" type="submit">Masuk ke Starter <span>→</span></button>
             </form>
@@ -825,6 +837,7 @@
         </div>
       </div>
     </section>
+    <script src="password-toggle.js"></script>
     <script src="app.js"></script>
   </body>
 </html>
