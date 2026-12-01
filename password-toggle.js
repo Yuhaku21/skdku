@@ -7,5 +7,5 @@ document.addEventListener("click", (event) => {
   input.type = isVisible ? "text" : "password";
   button.setAttribute("aria-label", isVisible ? "Sembunyikan kata sandi" : "Tampilkan kata sandi");
   button.setAttribute("aria-pressed", String(isVisible));
-  button.innerHTML = `<i class="bi ${isVisible ? "bi-eye-slash" : "bi-eye"}" aria-hidden="true"></i>`;
+  button.querySelector(".password-toggle-slash").hidden = !isVisible;
 });

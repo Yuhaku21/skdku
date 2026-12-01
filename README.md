@@ -12,13 +12,13 @@ npm start
 
 Buka `http://localhost:3030` di browser. Hentikan server dengan `Ctrl+C`. Bank soal dimuat melalui `fetch`, jadi jangan buka `index.html` langsung sebagai file.
 
-Untuk memakai login, pembuatan akun, leaderboard, dan ulasan lokal, server juga memerlukan `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN`, `ADMIN_USERNAME`, dan `ADMIN_PASSWORD` di environment proses. E-book menggunakan tautan default yang telah dikonfigurasi; atur `EBOOK_URL` jika ingin menggantinya dengan tautan HTTPS lain.
+Untuk memakai login, pembuatan akun, leaderboard, dan ulasan lokal, server juga memerlukan `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN`, `ADMIN_USERNAME`, dan `ADMIN_PASSWORD` di environment proses. Pendaftaran akun dan pembuatan akun admin juga memerlukan `RESEND_API_KEY`, `EMAIL_FROM`, dan `APP_BASE_URL` untuk mengirim email verifikasi. E-book menggunakan tautan default yang telah dikonfigurasi; atur `EBOOK_URL` jika ingin menggantinya dengan tautan HTTPS lain.
 
 Untuk mengisi leaderboard dengan lima akun contoh Indonesia di database Redis yang sedang dikonfigurasi, jalankan `npm run seed:leaderboard`. Skor CAT dummy yang diurutkan adalah 465, 420, 380, 340, dan 300 poin. Skrip ini menambah skor dummy (bukan akun yang bisa login) dan menyembunyikannya dari daftar akun admin. Gunakan hanya pada database development/preview, bukan production.
 
 ## Fitur
 
-- Login pengguna dan admin memakai sesi aman dari API server. Pengunjung dapat mendaftar sendiri untuk paket Starter gratis yang berlaku 1 hari; akun lainnya dibuat oleh admin dengan masa berlaku 1 hari, 7 hari, atau selamanya. Akun kedaluwarsa tidak dapat login dan sesi aktif dihentikan saat masa berlaku habis. Admin dapat melihat username, email, dan masa berlaku akun, serta meng-upgrade akun ke 7 hari atau selamanya dari tabel pengelolaan. Pengguna perlu memuat ulang halaman agar sesi aktif menerapkan paket baru. Password pengguna disimpan sebagai hash PBKDF2.
+- Login pengguna dan admin memakai sesi aman dari API server. Pengunjung dapat mendaftar sendiri untuk paket Starter gratis yang berlaku 1 hari; akun lainnya dibuat oleh admin dengan masa berlaku 1 hari, 7 hari, atau selamanya. Akun baru menerima email verifikasi dan hanya dapat login setelah alamat email diverifikasi; masa berlaku akun dimulai saat verifikasi berhasil. Akun lama tetap dapat login. Akun kedaluwarsa tidak dapat login dan sesi aktif dihentikan saat masa berlaku habis. Admin dapat melihat username, email, dan masa berlaku akun, serta meng-upgrade akun ke 7 hari atau selamanya dari tabel pengelolaan. Pengguna perlu memuat ulang halaman agar sesi aktif menerapkan paket baru. Password pengguna disimpan sebagai hash PBKDF2.
 - Admin yang berhasil login diarahkan ke `/admin`, dengan kartu total pengguna serta jumlah ulasan/rating dan rata-rata bintang. Navigasi admin menyediakan Dashboard, Admin Register, dan Bank Soal.
 - Halaman `/bank-soal` memungkinkan admin melihat, mencari, dan memfilter soal TIU/TKP/TWK serta mengimpor file JSON untuk bank tryout reguler atau Simulasi CAT. Impor divalidasi di server, dibatasi maksimal 1 MB/300 soal per file, menolak ID duplikat, dan disimpan di Upstash Redis. Semua soal impor wajib berlabel `mudah`, `menengah`, atau `sulit`; admin dapat mempertahankan label dari JSON atau menetapkan satu tingkat untuk seluruh file. Label dipakai untuk pemilihan soal tryout reguler dan menjadi informasi pada bank CAT. Bank tambahan otomatis tersedia di sesi tryout/CAT baru.
 - Admin dapat menambahkan satu soal TIU figural beserta gambar soal dan lima gambar opsi melalui formulir di `/bank-soal`. PNG/JPG/WebP dikompres di browser menjadi WebP (maksimal 120 KB per gambar) dan disimpan di Upstash Redis bersama metadata soal. Gambar hanya ditampilkan kepada pengguna yang login dan soal gambar tersedia untuk tryout TIU reguler, bukan Simulasi CAT.
@@ -77,8 +77,11 @@ Vercel menjalankan `api/reviews.js`, `api/auth.js`, `api/leaderboard.js`, `api/p
 2. Di Vercel, buka **Project Settings → Environment Variables** dan tambahkan:
    - `UPSTASH_REDIS_REST_URL` dan `UPSTASH_REDIS_REST_TOKEN` dari database Upstash.
    - `ADMIN_USERNAME` dan `ADMIN_PASSWORD` untuk akun admin pertama. Gunakan password unik minimal 12 karakter; jangan commit nilainya atau menambahkan awalan `NEXT_PUBLIC_`.
+   - `RESEND_API_KEY` dari akun [Resend](https://resend.com/api-keys).
+   - `EMAIL_FROM` dengan alamat pengirim dari domain yang telah diverifikasi di Resend, misalnya `Ruang SKD <noreply@domainmu.com>`.
+   - `APP_BASE_URL` dengan URL HTTPS deployment, misalnya `https://skdku.vercel.app`.
    - Opsional: `EBOOK_URL` dengan tautan HTTPS lain untuk mengganti tautan default e-book.
 3. Pilih environment yang digunakan (Production/Preview), lalu redeploy proyek.
-4. Buka `/admin-login` untuk login admin. Setelah login, dashboard terbuka di `/admin`; gunakan navigasi Admin Register untuk membuat akun dan Bank Soal untuk mengimpor file JSON. Pendaftaran publik untuk paket selain Starter dinonaktifkan.
+4. Untuk pengujian lokal, gunakan `APP_BASE_URL=http://localhost:3030`; Resend tetap memerlukan API key dan alamat pengirim yang valid. Buka `/admin-login` untuk login admin. Setelah login, dashboard terbuka di `/admin`; gunakan navigasi Admin Register untuk membuat akun dan Bank Soal untuk mengimpor file JSON. Pendaftaran publik untuk paket selain Starter dinonaktifkan.
 
 Jangan gunakan kembali password admin yang pernah dibagikan di chat; buat password baru dan simpan hanya sebagai environment variable. Akun lama yang sebelumnya tersimpan di browser tidak otomatis dipindahkan; admin perlu membuat ulang akun tersebut. Tanpa environment variable Upstash, login, pembuatan akun, dan ulasan tidak dapat memakai database bersama.

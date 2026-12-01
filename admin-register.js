@@ -267,7 +267,7 @@ async function handleCreateUser(event) {
     });
     $("create-user-form").reset();
     const duration = result.user.validity === "forever" ? "selamanya" : result.user.validity === "1-day" ? "1 hari" : "7 hari";
-    message.textContent = `Akun ${result.user.email} berhasil dibuat dengan masa berlaku ${duration}. Berikan password awalnya dengan aman.`;
+    message.textContent = `Akun ${result.user.email} berhasil dibuat dengan masa berlaku ${duration}. Email verifikasi telah dikirim; pengguna harus memverifikasi email sebelum login. Berikan password awalnya dengan aman.`;
     message.classList.add("success");
     $("admin-user-email-filter").value = "";
     currentUserPage = 1;

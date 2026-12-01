@@ -1543,8 +1543,17 @@ async function handleStarterRegister(event) {
       body: JSON.stringify({ action: "starter-register", name, email, password })
     });
     const result = await readApiJson(response);
-    if (!response.ok || !result.user || result.user.role !== "user" || result.user.validity !== "1-day") {
+    if (!response.ok) {
       throw new Error(result.error || "Pendaftaran Starter tidak berhasil.");
+    }
+    if (result.verificationRequired === true) {
+      form.reset();
+      message.textContent = `Pendaftaran berhasil. Tautan verifikasi telah dikirim ke ${result.email}. Verifikasi email sebelum masuk; periksa juga folder spam.`;
+      message.classList.add("success");
+      return;
+    }
+    if (!result.user || result.user.role !== "user" || result.user.validity !== "1-day") {
+      throw new Error("Server tidak mengembalikan status pendaftaran yang valid.");
     }
     form.reset();
     startUserSession(result.user);

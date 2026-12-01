@@ -306,6 +306,7 @@ const server = http.createServer((request, response) => {
     "/admin": "admin.html",
     "/admin-login": "admin-register.html",
     "/admin-register": "admin-register.html",
+    "/verify-email": "verify-email.html",
     "/bank-soal": "bank-soal.html"
   };
   const relativePath = routeFiles[pathname] || pathname.slice(1);
