@@ -1,8 +1,10 @@
 const { getSession } = require("../lib/session");
 const { redisCommand } = require("../lib/redis");
 const { sendJson } = require("../lib/http");
+const { getRankProgress } = require("../lib/rank-xp");
 
 const USERS_KEY = "ruangskd:users";
+const XP_TOTALS_KEY = "ruangskd:xp:totals";
 const LEADERBOARD_NAMES_KEY = "ruangskd:leaderboard:names";
 const LEADERBOARD_SCORES_KEY = "ruangskd:leaderboard:scores:v2";
 const CAT_LEADERBOARD_KEY = "ruangskd:leaderboard:cat:v2";
@@ -86,6 +88,57 @@ async function getLeaderboard(currentEmail = null) {
   };
 }
 
+async function getRankLeaderboard() {
+  const [storedTotals, storedAccounts] = await Promise.all([
+    redisCommand(["HGETALL", XP_TOTALS_KEY]),
+    redisCommand(["HGETALL", USERS_KEY])
+  ]);
+  if (!Array.isArray(storedTotals) || storedTotals.length % 2 !== 0
+    || !Array.isArray(storedAccounts) || storedAccounts.length % 2 !== 0) {
+    throw new Error("Format data leaderboard rank tidak valid.");
+  }
+
+  const accounts = new Map();
+  for (let index = 0; index < storedAccounts.length; index += 2) {
+    const account = JSON.parse(storedAccounts[index + 1]);
+    if (!account || typeof account !== "object" || Array.isArray(account)
+      || typeof account.name !== "string") {
+      throw new Error("Data akun leaderboard rank tidak valid.");
+    }
+    accounts.set(storedAccounts[index], account);
+  }
+
+  const now = Date.now();
+  const users = [];
+  for (let index = 0; index < storedTotals.length; index += 2) {
+    const email = storedTotals[index];
+    const totalXp = Number(storedTotals[index + 1]);
+    const account = accounts.get(email);
+    if (!Number.isSafeInteger(totalXp) || totalXp < 0) {
+      throw new Error("Total XP leaderboard tidak valid.");
+    }
+    if (!account || totalXp === 0) continue;
+    const expiresAt = account.expiresAt;
+    if (Number.isSafeInteger(expiresAt) && expiresAt <= now) continue;
+    if (expiresAt !== null && expiresAt !== undefined && !Number.isSafeInteger(expiresAt)) {
+      throw new Error("Masa berlaku akun leaderboard tidak valid.");
+    }
+    users.push({
+      username: account.name,
+      profilePhotoId: account.profilePhotoUploadedAt && typeof account.profilePhotoId === "string"
+        ? account.profilePhotoId
+        : null,
+      totalXp,
+      rank: getRankProgress(totalXp).currentRank.name
+    });
+  }
+
+  return users
+    .sort((first, second) => second.totalXp - first.totalXp
+      || first.username.localeCompare(second.username, "id"))
+    .slice(0, 5);
+}
+
 async function getUserProgress(email) {
   const tests = ["TIU", "TKP", "TWK"];
   const scores = await redisCommand([
@@ -128,9 +181,13 @@ module.exports = async function leaderboardHandler(request, response) {
     const validity = authenticatedUser ? await getSessionValidity(session) : null;
     const certificateEligible = validity === "forever" && progress
       && Object.entries(CERTIFICATE_TARGETS).every(([test, target]) => progress[test] >= target);
-    const leaderboard = await getLeaderboard(authenticatedUser ? session.email : null);
+    const [leaderboard, rankLeaderboard] = await Promise.all([
+      getLeaderboard(authenticatedUser ? session.email : null),
+      getRankLeaderboard()
+    ]);
     sendJson(response, 200, {
       users: leaderboard.users,
+      rankLeaderboard,
       leaderboard: {
         rank: leaderboard.rank,
         participantCount: leaderboard.participantCount

@@ -226,8 +226,22 @@
               <div><span class="section-kicker">APRESIASI SIMULASI</span><h2 id="leaderboard-title">Top 5 leaderboard CAT</h2><p class="muted">Peringkat berdasarkan skor simulasi CAT terbaru dari 550 poin.</p></div>
               <span class="leaderboard-badge">SKOR CAT TERBARU</span>
             </div>
-            <p class="form-message" id="leaderboard-message" aria-live="polite"></p>
-            <ol class="leaderboard-list" id="landing-leaderboard-list"><li class="community-empty">Memuat peringkat...</li></ol>
+            <nav class="leaderboard-jump-controls" aria-label="Pilih tabel leaderboard">
+              <button class="button button-outline" id="leaderboard-jump-cat" type="button" aria-controls="cat-leaderboard-table" aria-pressed="true">Top 5 Simulasi CAT</button>
+              <button class="button button-outline" id="leaderboard-jump-rank" type="button" aria-controls="rank-leaderboard-table" aria-pressed="false">Top 5 Rank XP</button>
+            </nav>
+            <div class="leaderboard-table" id="cat-leaderboard-table" tabindex="-1">
+              <p class="form-message" id="leaderboard-message" aria-live="polite"></p>
+              <ol class="leaderboard-list" id="landing-leaderboard-list"><li class="community-empty">Memuat peringkat...</li></ol>
+            </div>
+            <section class="leaderboard-table rank-leaderboard-table" id="rank-leaderboard-table" tabindex="-1" aria-labelledby="rank-leaderboard-title" hidden>
+              <div class="landing-section-heading">
+                <div><span class="section-kicker">PERINGKAT EXPERIENCE POINTS</span><h2 id="rank-leaderboard-title">Top 5 Rank XP</h2><p class="muted">Diurutkan dari total XP tertinggi. Hanya akun aktif yang memiliki XP ditampilkan.</p></div>
+                <span class="leaderboard-badge rank-leaderboard-badge">RANK TERTINGGI</span>
+              </div>
+              <p class="form-message" id="rank-leaderboard-message" aria-live="polite"></p>
+              <ol class="leaderboard-list" id="landing-rank-leaderboard-list"><li class="community-empty">Memuat peringkat...</li></ol>
+            </section>
           </section>
 
           <section class="landing-community-card landing-reviews-card" id="landing-reviews-section" aria-labelledby="landing-reviews-title">

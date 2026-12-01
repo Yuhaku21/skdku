@@ -1880,39 +1880,74 @@ function renderLeaderboard() {
   return leaderboardRequestPromise;
 }
 
+function selectLeaderboardTable(selection) {
+  const isCat = selection === "cat";
+  const table = $(isCat ? "cat-leaderboard-table" : "rank-leaderboard-table");
+  $("cat-leaderboard-table").hidden = !isCat;
+  $("rank-leaderboard-table").hidden = isCat;
+  $("leaderboard-jump-cat").setAttribute("aria-pressed", String(isCat));
+  $("leaderboard-jump-rank").setAttribute("aria-pressed", String(!isCat));
+  const behavior = window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth";
+  table.scrollIntoView({ behavior, block: "center" });
+}
+
 async function fetchAndRenderLeaderboard() {
   const list = $("landing-leaderboard-list");
+  const rankList = $("landing-rank-leaderboard-list");
   const message = $("leaderboard-message");
+  const rankMessage = $("rank-leaderboard-message");
   try {
     const response = await fetch("/api/leaderboard", { cache: "no-store" });
     const result = await readApiJson(response);
     if (!response.ok) throw new Error(result.error || `Leaderboard gagal dimuat (${response.status}).`);
+    const rankNames = ["Rookie", "Explorer", "Scholar", "Achiever", "Elite", "Grandmaster", "Luminary"];
     if (!result || !Array.isArray(result.users)
       || result.users.some((user) => !user || typeof user.username !== "string"
         || (user.profilePhotoId !== null && typeof user.profilePhotoId !== "string")
         || !Number.isSafeInteger(user.score) || user.score < 0
         || !user.scores || Object.keys(TEST_TARGETS).some((test) =>
-          !Number.isSafeInteger(user.scores[test]) || user.scores[test] < 0))) {
+          !Number.isSafeInteger(user.scores[test]) || user.scores[test] < 0))
+      || !Array.isArray(result.rankLeaderboard)
+      || result.rankLeaderboard.some((user) => !user || typeof user.username !== "string"
+        || (user.profilePhotoId !== null && typeof user.profilePhotoId !== "string")
+        || !Number.isSafeInteger(user.totalXp) || user.totalXp <= 0
+        || !rankNames.includes(user.rank))) {
       throw new Error("Data leaderboard dari server tidak valid.");
     }
     message.textContent = "";
+    rankMessage.textContent = "";
     if (!result.users.length) {
       list.innerHTML = '<li class="community-empty">Belum ada skor. Selesaikan tryout untuk mengisi peringkat.</li>';
-      return;
+    } else {
+      list.innerHTML = result.users.slice(0, 5).map((user, index) => `
+        <li class="leaderboard-item">
+          <span class="leaderboard-rank">${String(index + 1).padStart(2, "0")}</span>
+          ${avatarMarkup(user.profilePhotoId, user.username, "leaderboard-avatar")}
+          <span class="leaderboard-player"><strong>${escapeHtml(maskReviewUsername(user.username))}</strong><small>TIU ${user.scores.TIU} · TKP ${user.scores.TKP} · TWK ${user.scores.TWK}</small></span>
+          <strong class="leaderboard-score">${user.score}<small>/ ${CAT_TOTAL_SCORE}</small></strong>
+        </li>
+      `).join("");
     }
-    list.innerHTML = result.users.slice(0, 5).map((user, index) => `
-      <li class="leaderboard-item">
-        <span class="leaderboard-rank">${String(index + 1).padStart(2, "0")}</span>
-        ${avatarMarkup(user.profilePhotoId, user.username, "leaderboard-avatar")}
-        <span class="leaderboard-player"><strong>${escapeHtml(maskReviewUsername(user.username))}</strong><small>TIU ${user.scores.TIU} · TKP ${user.scores.TKP} · TWK ${user.scores.TWK}</small></span>
-        <strong class="leaderboard-score">${user.score}<small>/ ${CAT_TOTAL_SCORE}</small></strong>
-      </li>
-    `).join("");
+    if (!result.rankLeaderboard.length) {
+      rankList.innerHTML = '<li class="community-empty">Belum ada pengguna dengan XP. Selesaikan tryout untuk masuk peringkat rank.</li>';
+    } else {
+      rankList.innerHTML = result.rankLeaderboard.map((user, index) => `
+        <li class="leaderboard-item">
+          <span class="leaderboard-rank">${String(index + 1).padStart(2, "0")}</span>
+          ${avatarMarkup(user.profilePhotoId, user.username, "leaderboard-avatar")}
+          <span class="leaderboard-player"><strong>${escapeHtml(maskReviewUsername(user.username))}</strong><small><span class="rank-leaderboard-label rank-${user.rank.toLowerCase()}">${escapeHtml(user.rank)}</span></small></span>
+          <strong class="leaderboard-score">${formatXp(user.totalXp)}<small>XP</small></strong>
+        </li>
+      `).join("");
+    }
     activateAvatarImages(list);
+    activateAvatarImages(rankList);
   } catch (error) {
     console.error("Tidak dapat memuat leaderboard:", error);
     message.textContent = error.message || "Leaderboard tidak dapat dimuat.";
     list.innerHTML = '<li class="community-empty">Peringkat belum tersedia.</li>';
+    rankMessage.textContent = error.message || "Leaderboard rank tidak dapat dimuat.";
+    rankList.innerHTML = '<li class="community-empty">Peringkat rank belum tersedia.</li>';
   } finally {
     leaderboardRequestPromise = null;
   }
@@ -2371,11 +2406,11 @@ function renderVerifiedTryout(grade, duplicate) {
     ? "Skor CAT terbaru berhasil disimpan dan digunakan untuk leaderboard."
     : `Progres ${grade.test} berhasil disimpan. Peringkat dihitung dari simulasi CAT terbaru.`;
   if (grade.test === "CAT") {
-    renderLeaderboard();
     renderHomeLeaderboardRank();
   } else {
     renderScoreProgress();
   }
+  renderLeaderboard();
   renderRankXp();
   if (!duplicate) showRankUpDialog(grade.rankUp);
 }
@@ -2642,6 +2677,8 @@ function initialize() {
   $("rank-info-dialog").addEventListener("click", (event) => {
     if (event.target === $("rank-info-dialog")) $("rank-info-dialog").close();
   });
+  $("leaderboard-jump-cat").addEventListener("click", () => selectLeaderboardTable("cat"));
+  $("leaderboard-jump-rank").addEventListener("click", () => selectLeaderboardTable("rank"));
   document.querySelectorAll(".upgrade-account-button").forEach((button) => {
     button.addEventListener("click", showUpgradeOptions);
   });

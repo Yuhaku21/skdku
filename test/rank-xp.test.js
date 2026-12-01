@@ -77,11 +77,16 @@ function executeCommand(command) {
   }
   if (operation === "DEL") return args.reduce((count, key) => count + Number(redis.strings.delete(key)), 0);
   if (operation === "HGET") return hashFor(args[0]).get(args[1]) || null;
+  if (operation === "HMGET") return args.slice(1).map((field) => hashFor(args[0]).get(field) || null);
+  if (operation === "HGETALL") {
+    return Array.from(hashFor(args[0]).entries()).flatMap(([field, value]) => [field, value]);
+  }
   if (operation === "HSET") {
     const hash = hashFor(args[0]);
     for (let index = 1; index < args.length; index += 2) hash.set(args[index], String(args[index + 1]));
     return 1;
   }
+  if (operation === "ZREVRANGE") return [];
   if (operation === "LRANGE") {
     const list = redis.lists.get(args[0]) || [];
     return list.slice(Number(args[1]), Number(args[2]) + 1);
@@ -330,4 +335,36 @@ test("leaderboard rejects client-submitted scores", async () => {
   const response = await callHandler(leaderboardHandler, "POST", { score: 550 });
   assert.equal(response.status, 405);
   assert.equal(response.body.error, "Metode tidak diizinkan.");
+});
+
+test("leaderboard returns the five highest active users by XP", async () => {
+  const users = hashFor("ruangskd:users");
+  const totals = hashFor("ruangskd:xp:totals");
+  const now = Date.now();
+  const rankedUsers = [
+    { email: EMAIL, name: "XP Tester", xp: 20000, validity: "forever", expiresAt: null },
+    { email: "gm@example.com", name: "Grand Master", xp: 12000, validity: "forever", expiresAt: null },
+    { email: "elite@example.com", name: "Elite Player", xp: 7000, validity: "forever", expiresAt: null },
+    { email: "achiever@example.com", name: "Achiever Player", xp: 3500, validity: "forever", expiresAt: null },
+    { email: "scholar@example.com", name: "Scholar Player", xp: 1500, validity: "7-days", expiresAt: now + 100000 },
+    { email: "explorer@example.com", name: "Explorer Player", xp: 500, validity: "forever", expiresAt: null },
+    { email: "expired@example.com", name: "Expired Player", xp: 25000, validity: "1-day", expiresAt: now - 1000 },
+    { email: "new@example.com", name: "New Player", xp: 0, validity: "forever", expiresAt: null }
+  ];
+  rankedUsers.forEach(({ email, name, xp, validity, expiresAt }) => {
+    users.set(email, JSON.stringify({ name, validity, expiresAt }));
+    totals.set(email, String(xp));
+  });
+
+  const response = await callHandler(leaderboardHandler, "GET");
+  assert.equal(response.status, 200);
+  assert.deepEqual(response.body.rankLeaderboard.map((user) => user.username), [
+    "XP Tester",
+    "Grand Master",
+    "Elite Player",
+    "Achiever Player",
+    "Scholar Player"
+  ]);
+  assert.equal(response.body.rankLeaderboard[0].rank, "Luminary");
+  assert.equal(response.body.rankLeaderboard[0].totalXp, 20000);
 });
