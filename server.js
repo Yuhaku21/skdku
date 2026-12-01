@@ -303,6 +303,7 @@ const server = http.createServer((request, response) => {
 
   const routeFiles = {
     "/": "index.html",
+    "/login": "index.html",
     "/admin": "admin.html",
     "/admin-login": "admin-register.html",
     "/admin-register": "admin-register.html",

@@ -2713,6 +2713,7 @@ function showToast(message) {
 
 async function restoreUserSession() {
   const hadPreviousSession = Boolean(currentUser());
+  const loginRequested = window.location.pathname === "/login";
   try {
     const response = await fetch("/api/auth", { cache: "no-store" });
     const result = await readApiJson(response);
@@ -2726,6 +2727,8 @@ async function restoreUserSession() {
       syncHeader();
       if (hadPreviousSession) {
         $("auth-message").textContent = "Sesi atau masa berlaku akun telah berakhir. Silakan login kembali.";
+        showLogin();
+      } else if (loginRequested) {
         showLogin();
       } else {
         showLanding();
