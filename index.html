@@ -422,10 +422,54 @@
               <div id="cat-history-breakdown"></div>
             </section>
           </section>
-          <div class="dashboard-grid">
+          <section class="ebook-card hidden" id="ebook-card" aria-labelledby="ebook-title">
+            <div class="ebook-card-icon" aria-hidden="true">▤</div>
+            <div class="ebook-card-content">
+              <span class="section-kicker">E-BOOK GRATIS</span>
+              <h2 id="ebook-title">Materi belajar tambahan</h2>
+              <p>Unduh e-book untuk menemani persiapan SKD-mu.</p>
+              <a class="button button-primary ebook-cta" href="/api/ebook" target="_blank" rel="noopener noreferrer">Dapatkan e-book <span aria-hidden="true">→</span></a>
+            </div>
+          </section>
+          <div class="history-card">
+            <div class="section-heading compact"><div><span class="section-kicker">RIWAYAT</span><h2>Latihan terakhirmu</h2></div><button class="button button-outline" id="open-reviews-button" type="button">Beri ulasan</button></div>
+            <div id="history-list" class="history-list"><p class="empty-state">Belum ada sesi latihan. Setiap langkah kecil tetap berarti.</p></div>
+          </div>
+          <section class="certificate-card" aria-labelledby="certificate-card-title">
+            <div>
+              <span class="section-kicker">APRESIASI BELAJAR</span>
+              <h2 id="certificate-card-title">Sertifikat pencapaian target</h2>
+              <p class="muted" id="certificate-status" aria-live="polite">Memeriksa kelayakan sertifikat...</p>
+            </div>
+            <button class="button button-primary" id="print-certificate-button" type="button" disabled>Cetak sertifikat <span aria-hidden="true">→</span></button>
+          </section>
+        </section>
+
+        <section class="simulation-view hidden" id="simulation-view">
+          <div class="page-heading simulation-page-heading">
+            <span class="section-kicker">KHUSUS PAKET TEMPUR &amp; VICTORY</span>
+            <h1 id="cat-simulation-title">Simulasi CAT SKD</h1>
+            <p class="muted">110 soal dalam 100 menit dengan urutan TWK 30, TIU 35, lalu TKP 45. Gunakan tombol bagian soal untuk berpindah materi. Ambang nilai: TWK 65, TIU 80, TKP 156. Nilai TKP memberi 5 poin untuk opsi terbaik dan 1 poin untuk opsi lain yang dipilih.</p>
+          </div>
+          <div class="cat-simulation-controls">
+            <button class="button button-primary" id="cat-simulation-start" type="button">Mulai simulasi CAT <span aria-hidden="true">→</span></button>
+            <div class="cat-simulation-locked hidden" id="cat-simulation-locked">
+              <span>Simulasi CAT dan leaderboard tersedia untuk paket Tempur dan Victory.</span>
+              <button class="button button-outline upgrade-account-button" type="button">Lihat pilihan paket <span aria-hidden="true">→</span></button>
+            </div>
+          </div>
+        </section>
+
+        <section class="practice-view hidden" id="practice-view">
+          <div class="page-heading">
+            <span class="section-kicker">RUANG LATIHAN</span>
+            <h1>Latihan dan tryout</h1>
+            <p class="muted">Pilih materi tryout atau lanjutkan belajar bertahap.</p>
+          </div>
+          <div class="dashboard-grid practice-tryout-grid">
             <div class="level-card">
               <div class="section-heading">
-                <div><span class="section-kicker">01 / PILIH JENIS TES</span><h2>Pilih materi latihan</h2></div>
+                <div><span class="section-kicker">01 / PILIH JENIS TES</span><h2>Pilih materi tryout</h2></div>
                 <span class="pill" id="session-limit-pill">Pilih tingkat kesulitan</span>
               </div>
               <div class="level-options" id="level-options">
@@ -476,48 +520,9 @@
               </div>
             </aside>
           </div>
-          <section class="ebook-card hidden" id="ebook-card" aria-labelledby="ebook-title">
-            <div class="ebook-card-icon" aria-hidden="true">▤</div>
-            <div class="ebook-card-content">
-              <span class="section-kicker">E-BOOK GRATIS</span>
-              <h2 id="ebook-title">Materi belajar tambahan</h2>
-              <p>Unduh e-book untuk menemani persiapan SKD-mu.</p>
-              <a class="button button-primary ebook-cta" href="/api/ebook" target="_blank" rel="noopener noreferrer">Dapatkan e-book <span aria-hidden="true">→</span></a>
-            </div>
-          </section>
-          <div class="history-card">
-            <div class="section-heading compact"><div><span class="section-kicker">RIWAYAT</span><h2>Latihan terakhirmu</h2></div><button class="button button-outline" id="open-reviews-button" type="button">Beri ulasan</button></div>
-            <div id="history-list" class="history-list"><p class="empty-state">Belum ada sesi latihan. Setiap langkah kecil tetap berarti.</p></div>
-          </div>
-          <section class="certificate-card" aria-labelledby="certificate-card-title">
-            <div>
-              <span class="section-kicker">APRESIASI BELAJAR</span>
-              <h2 id="certificate-card-title">Sertifikat pencapaian target</h2>
-              <p class="muted" id="certificate-status" aria-live="polite">Memeriksa kelayakan sertifikat...</p>
-            </div>
-            <button class="button button-primary" id="print-certificate-button" type="button" disabled>Cetak sertifikat <span aria-hidden="true">→</span></button>
-          </section>
-        </section>
-
-        <section class="simulation-view hidden" id="simulation-view">
-          <div class="page-heading simulation-page-heading">
-            <span class="section-kicker">KHUSUS PAKET TEMPUR &amp; VICTORY</span>
-            <h1 id="cat-simulation-title">Simulasi CAT SKD</h1>
-            <p class="muted">110 soal dalam 100 menit dengan urutan TWK 30, TIU 35, lalu TKP 45. Gunakan tombol bagian soal untuk berpindah materi. Ambang nilai: TWK 65, TIU 80, TKP 156. Nilai TKP memberi 5 poin untuk opsi terbaik dan 1 poin untuk opsi lain yang dipilih.</p>
-          </div>
-          <div class="cat-simulation-controls">
-            <button class="button button-primary" id="cat-simulation-start" type="button">Mulai simulasi CAT <span aria-hidden="true">→</span></button>
-            <div class="cat-simulation-locked hidden" id="cat-simulation-locked">
-              <span>Simulasi CAT dan leaderboard tersedia untuk paket Tempur dan Victory.</span>
-              <button class="button button-outline upgrade-account-button" type="button">Lihat pilihan paket <span aria-hidden="true">→</span></button>
-            </div>
-          </div>
-        </section>
-
-        <section class="practice-view hidden" id="practice-view">
-          <div class="page-heading">
+          <div class="practice-learning-heading">
             <span class="section-kicker">BELAJAR BERTAHAP</span>
-            <h1>Pilih materi latihan</h1>
+            <h2>Pilih materi latihan</h2>
             <p class="muted">Pelajari materi terlebih dahulu, lalu kerjakan soal tanpa batas waktu.</p>
           </div>
           <div class="practice-subject-picker" id="practice-subject-picker"></div>
