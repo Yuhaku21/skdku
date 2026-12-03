@@ -1,7 +1,7 @@
 const assert = require("node:assert/strict");
 const crypto = require("node:crypto");
 const { afterEach, beforeEach, test } = require("node:test");
-const adminDashboardHandler = require("../api/admin-dashboard");
+const adminDashboardHandler = require("../lib/admin-dashboard");
 const questionBankHandler = require("../api/question-bank");
 const questionImageHandler = require("../api/question-image");
 const tryoutHandler = require("../api/tryout");

@@ -4,6 +4,7 @@
     { "source": "/admin-register", "destination": "/admin-register.html" },
     { "source": "/admin", "destination": "/admin.html" },
     { "source": "/login", "destination": "/index.html" },
-    { "source": "/bank-soal", "destination": "/bank-soal.html" }
+    { "source": "/bank-soal", "destination": "/bank-soal.html" },
+    { "source": "/api/admin-dashboard", "destination": "/api/bug-reports?action=admin-dashboard" }
   ]
 }

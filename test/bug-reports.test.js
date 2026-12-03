@@ -22,6 +22,9 @@ function executeCommand(command) {
   const [operation, ...args] = command;
   if (operation === "GET") return redis.strings.get(args[0]) || null;
   if (operation === "HGET") return hashFor(args[0]).get(args[1]) || null;
+  if (operation === "HGETALL") {
+    return Array.from(hashFor(args[0]).entries()).flatMap(([field, value]) => [field, value]);
+  }
   if (operation === "LRANGE") {
     const list = redis.lists.get(args[0]) || [];
     return list.slice(Number(args[1]), Number(args[2]) + 1);
@@ -149,4 +152,20 @@ test("only admins can list and preview bug report images", async () => {
   assert.equal((await callHandler(
     "GET", undefined, USER_TOKEN, `/api/bug-reports?image=${report.imageId}`
   )).status, 401);
+});
+
+test("admin dashboard is available through the consolidated bug reports function", async () => {
+  const dashboard = await callHandler(
+    "GET", undefined, ADMIN_TOKEN, "/api/bug-reports?action=admin-dashboard"
+  );
+  assert.equal(dashboard.status, 200);
+  const statistics = JSON.parse(dashboard.body);
+  assert.equal(statistics.totalUsers, 1);
+  assert.equal(statistics.totalRatings, 0);
+  assert.equal(statistics.newUsersByDay.length, 7);
+
+  const denied = await callHandler(
+    "GET", undefined, USER_TOKEN, "/api/bug-reports?action=admin-dashboard"
+  );
+  assert.equal(denied.status, 401);
 });

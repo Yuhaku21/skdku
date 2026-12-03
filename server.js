@@ -14,7 +14,7 @@ const profileHandler = require("./api/profile");
 const bugReportsHandler = require("./api/bug-reports");
 const questionBankHandler = require("./api/question-bank");
 const questionImageHandler = require("./api/question-image");
-const adminDashboardHandler = require("./api/admin-dashboard");
+const adminDashboardHandler = require("./lib/admin-dashboard");
 const { ensureProfilePhotoId } = require("./lib/profile-photo");
 
 const HOST = process.env.HOST || "0.0.0.0";

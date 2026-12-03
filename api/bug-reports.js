@@ -2,6 +2,7 @@ const crypto = require("node:crypto");
 const { getSession } = require("../lib/session");
 const { redisCommand } = require("../lib/redis");
 const { sendJson } = require("../lib/http");
+const adminDashboardHandler = require("../lib/admin-dashboard");
 
 const REPORTS_KEY = "ruangskd:bug-reports";
 const REPORT_IMAGES_KEY = "ruangskd:bug-report-images";
@@ -137,6 +138,10 @@ async function createReport(request, response, session) {
 }
 
 module.exports = async function bugReportsHandler(request, response) {
+  if (getRequestUrl(request).searchParams.get("action") === "admin-dashboard") {
+    await adminDashboardHandler(request, response);
+    return;
+  }
   if (!["GET", "POST"].includes(request.method)) {
     response.setHeader("Allow", "GET, POST");
     sendJson(response, 405, { error: "Metode tidak diizinkan." });
