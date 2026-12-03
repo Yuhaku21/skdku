@@ -1182,11 +1182,21 @@ function renderPracticeSubjects() {
   }).join("");
 }
 
+function configurePracticeLearningAccess() {
+  const starterAccount = currentValidity() === "1-day";
+  const content = $("practice-learning-content");
+  content.inert = starterAccount;
+  content.setAttribute("aria-hidden", String(starterAccount));
+  $("practice-learning-gate").classList.toggle("is-locked", starterAccount);
+  $("starter-learning-overlay").classList.toggle("hidden", !starterAccount);
+}
+
 function showPractice() {
   if (!currentUser()) {
     showLogin();
     return;
   }
+  configurePracticeLearningAccess();
   selectedPracticeSubject = null;
   $("practice-level-view").classList.add("hidden");
   $("practice-subject-picker").classList.remove("hidden");
@@ -1278,6 +1288,7 @@ function getPracticeQuestions(subject, level, data) {
 }
 
 async function openPracticeSubject(subject) {
+  if (currentValidity() === "1-day") return;
   if (!Object.prototype.hasOwnProperty.call(PRACTICE_SUBJECTS, subject)) return;
   selectedPracticeSubject = subject;
   try {
@@ -1330,6 +1341,10 @@ function returnToPracticeLevels() {
     showLanding();
     return;
   }
+  if (currentValidity() === "1-day") {
+    showPractice();
+    return;
+  }
   if (!selectedPracticeSubject) {
     showPractice();
     return;
@@ -1344,6 +1359,7 @@ function returnToPracticeLevels() {
 }
 
 async function openLearningLevel(subject, levelId) {
+  if (currentValidity() === "1-day") return;
   const course = PRACTICE_SUBJECTS[subject];
   const progress = getLearningProgress(subject);
   if (!course || !canAccessLearningLevel(subject, levelId, progress)) {

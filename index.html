@@ -466,23 +466,35 @@
             <h1>Latihan dan tryout</h1>
             <p class="muted">Pilih materi tryout atau lanjutkan belajar bertahap.</p>
           </div>
-          <div class="practice-learning-heading">
-            <span class="section-kicker">BELAJAR BERTAHAP</span>
-            <h2>Pilih materi latihan</h2>
-            <p class="muted">Pelajari materi terlebih dahulu, lalu kerjakan soal tanpa batas waktu.</p>
-          </div>
-          <div class="practice-subject-picker" id="practice-subject-picker"></div>
-          <section class="practice-level-view hidden" id="practice-level-view">
-            <button type="button" class="back-button" id="practice-subjects-back">← <span>Kembali ke pilihan materi</span></button>
-            <section class="victory-tiu-section" aria-labelledby="practice-subject-title">
-              <div class="section-heading">
-                <div><span class="section-kicker">MATERI BERTAHAP</span><h2 id="practice-subject-title">Belajar</h2></div>
-                <span class="pill">Selesaikan level untuk membuka berikutnya</span>
+          <div class="practice-learning-gate" id="practice-learning-gate">
+            <div class="practice-learning-content" id="practice-learning-content">
+              <div class="practice-learning-heading">
+                <span class="section-kicker">BELAJAR BERTAHAP</span>
+                <h2>Pilih materi latihan</h2>
+                <p class="muted">Pelajari materi terlebih dahulu, lalu kerjakan soal tanpa batas waktu.</p>
               </div>
-              <p class="muted" id="practice-subject-description"></p>
-              <div class="victory-tiu-levels" id="practice-levels"></div>
-            </section>
-          </section>
+              <div class="practice-subject-picker" id="practice-subject-picker"></div>
+              <section class="practice-level-view hidden" id="practice-level-view">
+                <button type="button" class="back-button" id="practice-subjects-back">← <span>Kembali ke pilihan materi</span></button>
+                <section class="victory-tiu-section" aria-labelledby="practice-subject-title">
+                  <div class="section-heading">
+                    <div><span class="section-kicker">MATERI BERTAHAP</span><h2 id="practice-subject-title">Belajar</h2></div>
+                    <span class="pill">Selesaikan level untuk membuka berikutnya</span>
+                  </div>
+                  <p class="muted" id="practice-subject-description"></p>
+                  <div class="victory-tiu-levels" id="practice-levels"></div>
+                </section>
+              </section>
+            </div>
+            <div class="starter-learning-overlay hidden" id="starter-learning-overlay">
+              <div class="starter-learning-overlay-card">
+                <span class="starter-learning-lock-icon" aria-hidden="true"><i class="bi bi-lock-fill"></i></span>
+                <h2>Belajar bertahap terkunci</h2>
+                <p>Upgrade akun untuk membuka semua materi belajar dan latihan bertahap.</p>
+                <button class="button button-primary upgrade-account-button" type="button">Upgrade akun <span aria-hidden="true">→</span></button>
+              </div>
+            </div>
+          </div>
           <div class="dashboard-grid practice-tryout-grid">
             <div class="level-card">
               <div class="section-heading">

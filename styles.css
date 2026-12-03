@@ -956,6 +956,14 @@ form label { display: block; margin: 16px 0 8px; font-weight: 700; color: #4c586
 .home-rank-copy .home-rank-message { margin: 2px 0 5px; color: #555d72; }
 .home-rank-copy .button { padding: 9px 12px; font-size: 10px; }
 .practice-tryout-grid { margin-top: 0; }
+.practice-learning-gate { position: relative; margin-bottom: 18px; }
+.practice-learning-content { transition: filter .2s ease, opacity .2s ease; }
+.practice-learning-gate.is-locked .practice-learning-content { filter: blur(5px); opacity: .48; pointer-events: none; user-select: none; }
+.starter-learning-overlay { position: absolute; z-index: 1; inset: 0; display: grid; place-items: center; padding: 20px; border-radius: 18px; background: #f5f7fb66; }
+.starter-learning-overlay-card { display: grid; justify-items: center; gap: 10px; width: min(100%, 370px); padding: 23px; border: 1px solid #e6e3ff; border-radius: 17px; background: var(--paper); text-align: center; box-shadow: 0 16px 42px #1720331a; }
+.starter-learning-lock-icon { display: grid; width: 43px; height: 43px; place-items: center; border-radius: 13px; background: var(--violet-pale); color: var(--violet); font-size: 17px; }
+.starter-learning-overlay-card h2 { margin: 0; font: 800 17px "Manrope", sans-serif; }
+.starter-learning-overlay-card p { margin: 0 0 3px; color: var(--muted); font-size: 11px; line-height: 1.6; }
 .practice-learning-heading { margin: 0 0 17px; }
 .practice-learning-heading h2 { margin: 8px 0 6px; font: 800 20px "Manrope", sans-serif; letter-spacing: -.5px; }
 .practice-learning-heading p { margin: 0; font-size: 12px; }
