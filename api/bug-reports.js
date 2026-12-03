@@ -5,19 +5,15 @@ const { sendJson } = require("../lib/http");
 const adminDashboardHandler = require("../lib/admin-dashboard");
 
 const REPORTS_KEY = "ruangskd:bug-reports";
-const REPORT_IMAGES_KEY = "ruangskd:bug-report-images";
 const MAX_IMAGE_BYTES = 120 * 1024;
 const MAX_BODY_BYTES = 180 * 1024;
 const MAX_DESCRIPTION_LENGTH = 3000;
 const MAX_STORED_REPORTS = 500;
-const REPORT_IMAGE_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+const REPORT_ID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const APPEND_REPORT_SCRIPT = [
-  "redis.call('HSET', KEYS[2], ARGV[2], ARGV[3])",
   "redis.call('LPUSH', KEYS[1], ARGV[1])",
-  "if redis.call('LLEN', KEYS[1]) > tonumber(ARGV[4]) then",
-  "  local removed = redis.call('RPOP', KEYS[1])",
-  "  local report = cjson.decode(removed)",
-  "  redis.call('HDEL', KEYS[2], report.imageId)",
+  "if redis.call('LLEN', KEYS[1]) > tonumber(ARGV[2]) then",
+  "  redis.call('RPOP', KEYS[1])",
   "end",
   "return 1"
 ].join("\n");
@@ -35,34 +31,6 @@ function isValidImageData(base64) {
     && image.toString("ascii", 8, 12) === "WEBP";
 }
 
-function sendImage(response, base64) {
-  response.statusCode = 200;
-  response.setHeader("Content-Type", "image/webp");
-  response.setHeader("Cache-Control", "private, no-store");
-  response.setHeader("Content-Disposition", "inline");
-  response.setHeader("X-Content-Type-Options", "nosniff");
-  response.end(Buffer.from(base64, "base64"));
-}
-
-async function handleImageRequest(request, response, session) {
-  if (!session || session.role !== "admin") {
-    sendJson(response, 401, { error: "Hanya admin yang dapat melihat gambar laporan bug." });
-    return;
-  }
-  const imageId = getRequestUrl(request).searchParams.get("image");
-  if (!REPORT_IMAGE_PATTERN.test(imageId || "")) {
-    sendJson(response, 400, { error: "Referensi gambar laporan tidak valid." });
-    return;
-  }
-  const image = await redisCommand(["HGET", REPORT_IMAGES_KEY, imageId]);
-  if (typeof image !== "string") {
-    sendJson(response, 404, { error: "Gambar laporan bug tidak ditemukan." });
-    return;
-  }
-  if (!isValidImageData(image)) throw new Error("Data gambar laporan di database tidak valid.");
-  sendImage(response, image);
-}
-
 async function listReports(response, session) {
   if (!session || session.role !== "admin") {
     sendJson(response, 401, { error: "Hanya admin yang dapat melihat laporan bug." });
@@ -73,15 +41,75 @@ async function listReports(response, session) {
   const reports = entries.map((entry) => {
     const report = JSON.parse(entry);
     if (!report || typeof report !== "object" || Array.isArray(report)
-      || typeof report.id !== "string" || !REPORT_IMAGE_PATTERN.test(report.id)
-      || typeof report.imageId !== "string" || !REPORT_IMAGE_PATTERN.test(report.imageId)
+      || typeof report.id !== "string" || !REPORT_ID_PATTERN.test(report.id)
       || typeof report.username !== "string" || typeof report.description !== "string"
       || typeof report.createdAt !== "string") {
       throw new Error("Data laporan bug di database tidak valid.");
     }
-    return report;
+    return {
+      id: report.id,
+      username: report.username,
+      description: report.description,
+      createdAt: report.createdAt
+    };
   });
   sendJson(response, 200, reports);
+}
+
+function getDiscordWebhookUrl() {
+  const configuredUrl = process.env.DISCORD_BUG_REPORT_WEBHOOK_URL;
+  if (!configuredUrl) {
+    const error = new Error("Webhook laporan bug belum dikonfigurasi di environment server.");
+    error.statusCode = 503;
+    throw error;
+  }
+  let webhookUrl;
+  try {
+    webhookUrl = new URL(configuredUrl);
+  } catch {
+    webhookUrl = null;
+  }
+  if (!webhookUrl || webhookUrl.protocol !== "https:"
+    || !["discord.com", "discordapp.com"].includes(webhookUrl.hostname)
+    || !/^\/api\/webhooks\/\d+\/[^/]+\/?$/.test(webhookUrl.pathname)) {
+    const error = new Error("Konfigurasi webhook laporan bug tidak valid.");
+    error.statusCode = 503;
+    throw error;
+  }
+  webhookUrl.searchParams.set("wait", "true");
+  return webhookUrl.toString();
+}
+
+async function sendDiscordBugReport(report, imageBase64) {
+  const webhookUrl = getDiscordWebhookUrl();
+  const image = Buffer.from(imageBase64, "base64");
+  const formData = new FormData();
+  formData.set("payload_json", JSON.stringify({
+    allowed_mentions: { parse: [] },
+    embeds: [{
+      title: `Laporan bug dari ${report.username}`,
+      description: report.description,
+      color: 0x6254d9,
+      timestamp: report.createdAt,
+      image: { url: "attachment://laporan-bug.webp" }
+    }]
+  }));
+  formData.set("files[0]", new Blob([image], { type: "image/webp" }), "laporan-bug.webp");
+
+  let response;
+  try {
+    response = await fetch(webhookUrl, { method: "POST", body: formData, redirect: "error" });
+  } catch (error) {
+    console.error("Webhook Discord laporan bug tidak dapat dijangkau:", error.name || "Error");
+    const webhookError = new Error("Laporan gagal dikirim ke Discord. Coba lagi.");
+    webhookError.statusCode = 502;
+    throw webhookError;
+  }
+  if (!response.ok) {
+    const error = new Error(`Webhook Discord menolak laporan bug (HTTP ${response.status}).`);
+    error.statusCode = 502;
+    throw error;
+  }
 }
 
 async function createReport(request, response, session) {
@@ -118,20 +146,17 @@ async function createReport(request, response, session) {
 
   const report = {
     id: crypto.randomUUID(),
-    imageId: crypto.randomUUID(),
     username,
     description,
     createdAt: new Date().toISOString()
   };
+  await sendDiscordBugReport(report, imageMatch[1]);
   await redisCommand([
     "EVAL",
     APPEND_REPORT_SCRIPT,
-    2,
+    1,
     REPORTS_KEY,
-    REPORT_IMAGES_KEY,
     JSON.stringify(report),
-    report.imageId,
-    imageMatch[1],
     MAX_STORED_REPORTS
   ]);
   sendJson(response, 201, { success: true });
@@ -150,10 +175,6 @@ module.exports = async function bugReportsHandler(request, response) {
   try {
     const session = await getSession(request);
     if (request.method === "GET") {
-      if (getRequestUrl(request).searchParams.has("image")) {
-        await handleImageRequest(request, response, session);
-        return;
-      }
       await listReports(response, session);
       return;
     }

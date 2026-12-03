@@ -21,7 +21,7 @@ function renderBugReports(reports) {
   }
 
   list.replaceChildren(...reports.map((report) => {
-    if (!report || typeof report.id !== "string" || typeof report.imageId !== "string"
+    if (!report || typeof report.id !== "string"
       || typeof report.username !== "string" || typeof report.description !== "string"
       || typeof report.createdAt !== "string" || !Number.isFinite(Date.parse(report.createdAt))) {
       throw new Error("Format laporan bug tidak valid.");
@@ -40,15 +40,8 @@ function renderBugReports(reports) {
     });
     const description = document.createElement("p");
     description.textContent = report.description;
-    const imageLink = document.createElement("a");
-    imageLink.className = "button button-outline";
-    imageLink.href = `/api/bug-reports?image=${encodeURIComponent(report.imageId)}`;
-    imageLink.target = "_blank";
-    imageLink.rel = "noopener noreferrer";
-    imageLink.textContent = "Lihat gambar";
-    imageLink.setAttribute("aria-label", `Lihat gambar laporan dari ${report.username} di tab baru`);
     header.append(username, date);
-    card.append(header, description, imageLink);
+    card.append(header, description);
     return card;
   }));
 }

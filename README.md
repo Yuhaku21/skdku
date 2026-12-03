@@ -12,7 +12,7 @@ npm start
 
 Buka `http://localhost:3030` di browser. Hentikan server dengan `Ctrl+C`. Bank soal dimuat melalui `fetch`, jadi jangan buka `index.html` langsung sebagai file.
 
-Untuk memakai login, pembuatan akun, leaderboard, dan ulasan lokal, server juga memerlukan `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN`, `ADMIN_USERNAME`, dan `ADMIN_PASSWORD` di environment proses. Semua formulir login dan pendaftaran akun dilindungi Cloudflare Turnstile dan memerlukan `TURNSTILE_SITE_KEY` serta `TURNSTILE_SECRET_KEY`. E-book menggunakan tautan default yang telah dikonfigurasi; atur `EBOOK_URL` jika ingin menggantinya dengan tautan HTTPS lain.
+Untuk memakai login, pembuatan akun, leaderboard, dan ulasan lokal, server juga memerlukan `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN`, `ADMIN_USERNAME`, dan `ADMIN_PASSWORD` di environment proses. Semua formulir login dan pendaftaran akun dilindungi Cloudflare Turnstile dan memerlukan `TURNSTILE_SITE_KEY` serta `TURNSTILE_SECRET_KEY`. Pengiriman laporan bug memerlukan `DISCORD_BUG_REPORT_WEBHOOK_URL` di environment server. E-book menggunakan tautan default yang telah dikonfigurasi; atur `EBOOK_URL` jika ingin menggantinya dengan tautan HTTPS lain.
 
 Untuk mengisi leaderboard dengan lima akun contoh Indonesia di database Redis yang sedang dikonfigurasi, jalankan `npm run seed:leaderboard`. Skor CAT dummy yang diurutkan adalah 465, 420, 380, 340, dan 300 poin. Skrip ini menambah skor dummy (bukan akun yang bisa login) dan menyembunyikannya dari daftar akun admin. Gunakan hanya pada database development/preview, bukan production.
 
@@ -20,6 +20,7 @@ Untuk mengisi leaderboard dengan lima akun contoh Indonesia di database Redis ya
 
 - Login pengguna dan admin memakai sesi aman dari API server dan dilindungi Cloudflare Turnstile. Pengunjung dapat mendaftar sendiri untuk paket Starter gratis yang berlaku 1 hari setelah menyelesaikan CAPTCHA; pendaftaran otomatis membuat sesi pengguna. Pembuatan akun admin juga memerlukan CAPTCHA dan mendukung masa berlaku 1 hari, 7 hari, atau selamanya. Akun kedaluwarsa tidak dapat login dan sesi aktif dihentikan saat masa berlaku habis. Admin dapat melihat username, email, dan masa berlaku akun, serta meng-upgrade akun ke 7 hari atau selamanya dari tabel pengelolaan. Pengguna perlu memuat ulang halaman agar sesi aktif menerapkan paket baru. Password pengguna disimpan sebagai hash PBKDF2.
 - Admin yang berhasil login diarahkan ke `/admin`, dengan kartu total pengguna serta jumlah ulasan/rating dan rata-rata bintang. Navigasi admin menyediakan Dashboard, Admin Register, dan Bank Soal.
+- Pengguna dapat mengirim laporan bug dari Profil dengan deskripsi dan gambar pendukung. Laporan teks ditampilkan di halaman admin, sedangkan gambar dikirim sebagai lampiran ke Discord melalui webhook server.
 - Halaman `/bank-soal` memungkinkan admin melihat, mencari, dan memfilter soal TIU/TKP/TWK serta mengimpor file JSON untuk bank tryout reguler atau Simulasi CAT. Impor divalidasi di server, dibatasi maksimal 1 MB/300 soal per file, menolak ID duplikat, dan disimpan di Upstash Redis. Semua soal impor wajib berlabel `mudah`, `menengah`, atau `sulit`; admin dapat mempertahankan label dari JSON atau menetapkan satu tingkat untuk seluruh file. Label dipakai untuk pemilihan soal tryout reguler dan menjadi informasi pada bank CAT. Bank tambahan otomatis tersedia di sesi tryout/CAT baru.
 - Admin dapat menambahkan satu soal TIU figural beserta gambar soal dan lima gambar opsi melalui formulir di `/bank-soal`. PNG/JPG/WebP dikompres di browser menjadi WebP (maksimal 120 KB per gambar) dan disimpan di Upstash Redis bersama metadata soal. Gambar hanya ditampilkan kepada pengguna yang login dan soal gambar tersedia untuk tryout TIU reguler, bukan Simulasi CAT.
 - Landing page publik menampilkan hero dengan tombol login, informasi aplikasi, leaderboard Top 5 simulasi CAT terbaru (skor maksimal 550 dan rincian TIU, TKP, TWK), leaderboard Top 5 Rank XP, serta ulasan terbaru dari pengguna. Tombol pintas menggulir ke masing-masing tabel leaderboard.
@@ -71,13 +72,14 @@ Bank soal bawaan ada di `question.json` (TIU), `tkp.json` (TKP), dan `twk.json` 
 
 ## Deploy ke Vercel
 
-Vercel menjalankan `api/reviews.js`, `api/auth.js`, `api/leaderboard.js`, `api/profile.js`, `api/ebook.js`, `api/tryout.js`, `api/rank.js`, `api/question-bank.js`, `api/question-image.js`, dan `api/admin-dashboard.js` sebagai API. Upstash menyimpan ulasan, akun pengguna, sesi login, hasil tryout, XP, skor leaderboard, foto profil, soal yang diimpor admin, dan gambar soal figural:
+Vercel menjalankan 12 fungsi API di folder `api/`. Endpoint `/api/admin-dashboard` ditulis ulang ke fungsi `api/bug-reports.js`, yang meneruskan permintaan statistik ke `lib/admin-dashboard.js`, agar tetap sesuai batas 12 fungsi pada paket Hobby. Upstash menyimpan ulasan, akun pengguna, sesi login, hasil tryout, XP, skor leaderboard, foto profil, soal yang diimpor admin, dan gambar soal figural:
 
 1. Buat database Redis di [Upstash](https://console.upstash.com/redis).
 2. Di Vercel, buka **Project Settings → Environment Variables** dan tambahkan:
    - `UPSTASH_REDIS_REST_URL` dan `UPSTASH_REDIS_REST_TOKEN` dari database Upstash.
    - `ADMIN_USERNAME` dan `ADMIN_PASSWORD` untuk akun admin pertama. Gunakan password unik minimal 12 karakter; jangan commit nilainya atau menambahkan awalan `NEXT_PUBLIC_`.
    - `TURNSTILE_SITE_KEY` dan `TURNSTILE_SECRET_KEY` dari widget **Managed** Cloudflare Turnstile. Tambahkan hostname situs (misalnya `skdku.vercel.app`) ke daftar hostname widget. Site key boleh dibaca browser; secret key hanya disimpan di environment server.
+   - `DISCORD_BUG_REPORT_WEBHOOK_URL` dari webhook channel Discord tujuan laporan bug. Simpan hanya sebagai environment variable server dan jangan pernah menggunakan awalan `NEXT_PUBLIC_`.
    - Opsional: `EBOOK_URL` dengan tautan HTTPS lain untuk mengganti tautan default e-book.
 3. Pilih environment yang digunakan (Production/Preview), lalu redeploy proyek.
 4. Untuk pengujian lokal, gunakan test keys resmi Cloudflare Turnstile. Buka `/admin-login` untuk login admin. Setelah login, dashboard terbuka di `/admin`; gunakan navigasi Admin Register untuk membuat akun dan Bank Soal untuk mengimpor file JSON. Pendaftaran publik untuk paket selain Starter dinonaktifkan.

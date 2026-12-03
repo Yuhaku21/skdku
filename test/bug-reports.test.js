@@ -12,6 +12,8 @@ const WEBP = Buffer.from([82, 73, 70, 70, 0, 0, 0, 0, 87, 69, 66, 80]).toString(
 let redis;
 let originalFetch;
 let originalEnvironment;
+let discordRequests;
+let discordStatus;
 
 function hashFor(key) {
   if (!redis.hashes.has(key)) redis.hashes.set(key, new Map());
@@ -31,15 +33,11 @@ function executeCommand(command) {
   }
   if (operation === "EVAL") {
     const keyCount = Number(args[1]);
-    const [reportsKey, imagesKey] = args.slice(2, 2 + keyCount);
-    const [reportJson, imageId, imageData, maxReports] = args.slice(2 + keyCount);
-    hashFor(imagesKey).set(imageId, imageData);
+    const [reportsKey] = args.slice(2, 2 + keyCount);
+    const [reportJson, maxReports] = args.slice(2 + keyCount);
     const reports = redis.lists.get(reportsKey) || [];
     reports.unshift(reportJson);
-    if (reports.length > Number(maxReports)) {
-      const removed = JSON.parse(reports.pop());
-      hashFor(imagesKey).delete(removed.imageId);
-    }
+    if (reports.length > Number(maxReports)) reports.pop();
     redis.lists.set(reportsKey, reports);
     return 1;
   }
@@ -48,17 +46,30 @@ function executeCommand(command) {
 
 function mockDatabase() {
   redis = { strings: new Map(), hashes: new Map(), lists: new Map() };
+  discordRequests = [];
+  discordStatus = 204;
   redis.strings.set(ADMIN_SESSION_KEY, JSON.stringify({ role: "admin", username: "Root" }));
   redis.strings.set(USER_SESSION_KEY, JSON.stringify({
     role: "user", email: EMAIL, name: "Bug Reporter", validity: "7-days", expiresAt: null
   }));
   hashFor("ruangskd:users").set(EMAIL, JSON.stringify({ name: "Bug Reporter" }));
-  global.fetch = async (url, options) => ({
-    ok: true,
-    json: async () => ({ result: executeCommand(JSON.parse(options.body)) })
-  });
+  global.fetch = async (url, options) => {
+    if (new URL(url).hostname === "discord.com") {
+      discordRequests.push({
+        method: options.method,
+        payload: JSON.parse(options.body.get("payload_json")),
+        image: options.body.get("files[0]")
+      });
+      return { ok: discordStatus >= 200 && discordStatus < 300, status: discordStatus };
+    }
+    return {
+      ok: true,
+      json: async () => ({ result: executeCommand(JSON.parse(options.body)) })
+    };
+  };
   process.env.UPSTASH_REDIS_REST_URL = "https://redis.test";
   process.env.UPSTASH_REDIS_REST_TOKEN = "test-token";
+  process.env.DISCORD_BUG_REPORT_WEBHOOK_URL = "https://discord.com/api/webhooks/1234567890/test-token";
 }
 
 function callHandler(method, body, token, url = "/api/bug-reports") {
@@ -90,7 +101,8 @@ beforeEach(() => {
   originalFetch = global.fetch;
   originalEnvironment = {
     url: process.env.UPSTASH_REDIS_REST_URL,
-    token: process.env.UPSTASH_REDIS_REST_TOKEN
+    token: process.env.UPSTASH_REDIS_REST_TOKEN,
+    discordWebhookUrl: process.env.DISCORD_BUG_REPORT_WEBHOOK_URL
   };
   mockDatabase();
 });
@@ -99,33 +111,38 @@ afterEach(() => {
   global.fetch = originalFetch;
   for (const [key, value] of Object.entries({
     UPSTASH_REDIS_REST_URL: originalEnvironment.url,
-    UPSTASH_REDIS_REST_TOKEN: originalEnvironment.token
+    UPSTASH_REDIS_REST_TOKEN: originalEnvironment.token,
+    DISCORD_BUG_REPORT_WEBHOOK_URL: originalEnvironment.discordWebhookUrl
   })) {
     if (value === undefined) delete process.env[key];
     else process.env[key] = value;
   }
 });
 
-test("user can submit a report and admin can view its details and image", async () => {
+test("user can submit a report and send its image to Discord while admin sees text only", async () => {
   const submitted = await callHandler("POST", {
     image: `data:image/webp;base64,${WEBP}`,
     description: "Tombol mulai tidak merespons."
   }, USER_TOKEN);
   assert.equal(submitted.status, 201);
   assert.deepEqual(JSON.parse(submitted.body), { success: true });
+  assert.equal(discordRequests.length, 1);
+  assert.equal(discordRequests[0].method, "POST");
+  assert.equal(discordRequests[0].payload.embeds[0].title, "Laporan bug dari Bug Reporter");
+  assert.equal(discordRequests[0].payload.embeds[0].description, "Tombol mulai tidak merespons.");
+  assert.equal(discordRequests[0].payload.embeds[0].image.url, "attachment://laporan-bug.webp");
+  assert.deepEqual(discordRequests[0].payload.allowed_mentions, { parse: [] });
+  assert.equal(discordRequests[0].image.name, "laporan-bug.webp");
+  assert.equal(discordRequests[0].image.type, "image/webp");
+  assert.equal(Buffer.from(await discordRequests[0].image.arrayBuffer()).toString("base64"), WEBP);
 
   const listed = await callHandler("GET", undefined, ADMIN_TOKEN);
   assert.equal(listed.status, 200);
   const [report] = JSON.parse(listed.body);
   assert.equal(report.username, "Bug Reporter");
   assert.equal(report.description, "Tombol mulai tidak merespons.");
-  assert.ok(report.imageId);
+  assert.deepEqual(Object.keys(report).sort(), ["createdAt", "description", "id", "username"]);
   assert.equal(JSON.stringify(report).includes(WEBP), false);
-
-  const image = await callHandler("GET", undefined, ADMIN_TOKEN, `/api/bug-reports?image=${report.imageId}`);
-  assert.equal(image.status, 200);
-  assert.equal(image.headers["Content-Type"], "image/webp");
-  assert.equal(Buffer.from(image.body).toString("base64"), WEBP);
 });
 
 test("bug report submission rejects missing sessions and invalid images", async () => {
@@ -140,18 +157,41 @@ test("bug report submission rejects missing sessions and invalid images", async 
   assert.equal(invalidImage.status, 400);
 });
 
-test("only admins can list and preview bug report images", async () => {
-  const submitted = await callHandler("POST", {
-    image: `data:image/webp;base64,${WEBP}`,
-    description: "Tampilan salah."
-  }, USER_TOKEN);
-  assert.equal(submitted.status, 201);
-  const [report] = JSON.parse((await callHandler("GET", undefined, ADMIN_TOKEN)).body);
+test("admin bug report list returns report text without exposing legacy image fields", async () => {
+  const reportId = crypto.randomUUID();
+  redis.lists.set("ruangskd:bug-reports", [JSON.stringify({
+    id: reportId,
+    imageId: crypto.randomUUID(),
+    username: "Legacy User",
+    description: "Laporan lama",
+    createdAt: new Date().toISOString()
+  })]);
+  const listed = await callHandler("GET", undefined, ADMIN_TOKEN);
+  assert.equal(listed.status, 200);
+  const [report] = JSON.parse(listed.body);
+  assert.equal(report.description, "Laporan lama");
+  assert.equal(Object.hasOwn(report, "imageId"), false);
 
   assert.equal((await callHandler("GET", undefined, USER_TOKEN)).status, 401);
-  assert.equal((await callHandler(
-    "GET", undefined, USER_TOKEN, `/api/bug-reports?image=${report.imageId}`
-  )).status, 401);
+});
+
+test("bug report submission fails clearly when Discord webhook is missing or rejects the report", async () => {
+  const payload = {
+    image: `data:image/webp;base64,${WEBP}`,
+    description: "Tombol tidak berfungsi."
+  };
+  delete process.env.DISCORD_BUG_REPORT_WEBHOOK_URL;
+  const unconfigured = await callHandler("POST", payload, USER_TOKEN);
+  assert.equal(unconfigured.status, 503);
+  assert.match(JSON.parse(unconfigured.body).error, /Webhook laporan bug belum dikonfigurasi/);
+  assert.equal(discordRequests.length, 0);
+
+  process.env.DISCORD_BUG_REPORT_WEBHOOK_URL = "https://discord.com/api/webhooks/1234567890/test-token";
+  discordStatus = 500;
+  const rejected = await callHandler("POST", payload, USER_TOKEN);
+  assert.equal(rejected.status, 502);
+  assert.match(JSON.parse(rejected.body).error, /Webhook Discord menolak/);
+  assert.equal(redis.lists.get("ruangskd:bug-reports"), undefined);
 });
 
 test("admin dashboard is available through the consolidated bug reports function", async () => {
