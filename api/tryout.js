@@ -20,6 +20,11 @@ const QUESTION_DIFFICULTY_MIX = {
   menengah: { mudah: 6, menengah: 18, sulit: 6 },
   sulit: { mudah: 5, menengah: 15, sulit: 30 }
 };
+const STARTER_DIFFICULTY_MIX = {
+  mudah: { mudah: 8, menengah: 2 },
+  menengah: { mudah: 2, menengah: 6, sulit: 2 },
+  sulit: { mudah: 1, menengah: 3, sulit: 6 }
+};
 const CAT_COUNTS = { TWK: 30, TIU: 35, TKP: 45 };
 const CAT_TOTAL_COUNT = Object.values(CAT_COUNTS).reduce((total, count) => total + count, 0);
 const SAVE_RESULT_AND_XP_SCRIPT = [
@@ -103,7 +108,18 @@ function allowedQuestionCount(test, validity, count) {
   return validity === "forever" && [10, 30, 50].includes(count);
 }
 
-async function buildAttemptQuestions(test, submittedQuestions, difficulty = null) {
+function getDifficultyMix(difficulty, questionCount, starterAccount) {
+  if (starterAccount) {
+    return questionCount === 10 ? STARTER_DIFFICULTY_MIX[difficulty] : null;
+  }
+  if (QUESTION_DIFFICULTY_MIX[difficulty]
+    && Object.values(QUESTION_DIFFICULTY_MIX[difficulty]).reduce((total, count) => total + count, 0) === questionCount) {
+    return QUESTION_DIFFICULTY_MIX[difficulty];
+  }
+  return null;
+}
+
+async function buildAttemptQuestions(test, submittedQuestions, difficulty = null, starterAccount = false) {
   if (!Array.isArray(submittedQuestions) || !submittedQuestions.length
     || submittedQuestions.length > CAT_TOTAL_COUNT) {
     throw inputError("Jumlah soal tryout tidak valid.");
@@ -157,10 +173,11 @@ async function buildAttemptQuestions(test, submittedQuestions, difficulty = null
   if (test !== "CAT" && counts[test] !== questions.length) {
     throw inputError("Komposisi soal tryout tidak valid.");
   }
-  if (difficulty && Object.entries(QUESTION_DIFFICULTY_MIX[difficulty]).some(
-    ([level, count]) => difficultyCounts[level] !== count
-  )) {
-    throw inputError("Komposisi tingkat kesulitan soal tryout tidak valid.");
+  if (difficulty) {
+    const expectedMix = getDifficultyMix(difficulty, questions.length, starterAccount);
+    if (!expectedMix || Object.entries(expectedMix).some(([level, count]) => difficultyCounts[level] !== count)) {
+      throw inputError("Komposisi tingkat kesulitan soal tryout tidak valid.");
+    }
   }
   return questions;
 }
@@ -233,13 +250,23 @@ async function startAttempt(payload, email, account) {
   if (!["TIU", "TKP", "TWK", "CAT"].includes(payload.test)) {
     throw inputError("Jenis tryout tidak valid.");
   }
-  const needsSelectedDifficulty = payload.test !== "CAT" && account.validity === "forever";
+  const needsSelectedDifficulty = payload.test !== "CAT"
+    && ["1-day", "forever"].includes(account.validity);
   const difficulty = needsSelectedDifficulty ? payload.difficulty : null;
   if ((needsSelectedDifficulty && !QUESTION_DIFFICULTY_LEVELS.includes(difficulty))
     || (!needsSelectedDifficulty && payload.difficulty !== undefined)) {
     throw inputError("Tingkat kesulitan tryout tidak sesuai dengan pilihan atau paket akun.");
   }
-  const questions = await buildAttemptQuestions(payload.test, payload.questions, difficulty);
+  if (Array.isArray(payload.questions) && payload.questions.length > 0
+    && !allowedQuestionCount(payload.test, account.validity, payload.questions.length)) {
+    throw inputError("Jumlah soal tidak sesuai dengan paket akun.", 403);
+  }
+  const questions = await buildAttemptQuestions(
+    payload.test,
+    payload.questions,
+    difficulty,
+    account.validity === "1-day"
+  );
   if (!allowedQuestionCount(payload.test, account.validity, questions.length)) {
     throw inputError("Jumlah soal tidak sesuai dengan paket akun.", 403);
   }

@@ -22,6 +22,11 @@ const QUESTION_DIFFICULTY_MIX = {
   menengah: { mudah: 6, menengah: 18, sulit: 6 },
   sulit: { mudah: 5, menengah: 15, sulit: 30 }
 };
+const STARTER_DIFFICULTY_MIX = {
+  mudah: { mudah: 8, menengah: 2 },
+  menengah: { mudah: 2, menengah: 6, sulit: 2 },
+  sulit: { mudah: 1, menengah: 3, sulit: 6 }
+};
 const QUESTION_DIFFICULTY_LEVELS = ["mudah", "menengah", "sulit"];
 const CAT_CONFIG = {
   durationSeconds: 100 * 60,
@@ -122,8 +127,8 @@ const PACKAGES = {
     benefits: [
       { included: true, text: "Akses selama 1 hari" },
       { included: true, text: "10 soal per sesi" },
-      { included: false, text: "Pilih tingkat kesulitan" },
-      { included: false, text: "Simulasi CAT dan leaderboard" },
+      { included: true, text: "Pilih tingkat kesulitan" },
+      { included: false, text: "Simulasi CAT dan leaderboard CAT" },
       { included: false, text: "E-book gratis" },
       { included: false, text: "Analisis belajar lanjutan" }
     ]
@@ -357,34 +362,40 @@ function hasCompletedAllTestTypes() {
 }
 
 function getCurrentSessionConfig() {
-  if (currentValidity() === "forever") {
-    return selectedDifficulty ? DIFFICULTIES[selectedDifficulty] : null;
+  const validity = currentValidity();
+  if (["1-day", "forever"].includes(validity)) {
+    if (!selectedDifficulty) return null;
+    return validity === "1-day" ? FIXED_ACCESS_LIMITS[validity] : DIFFICULTIES[selectedDifficulty];
   }
-  return FIXED_ACCESS_LIMITS[currentValidity()] || null;
+  return FIXED_ACCESS_LIMITS[validity] || null;
 }
 
 function updateSessionOptions() {
+  const validity = currentValidity();
+  const canSelectDifficulty = ["1-day", "forever"].includes(validity);
   const config = getCurrentSessionConfig();
   if (!config) {
-    $("session-limit-pill").textContent = currentValidity() === "forever"
+    $("session-limit-pill").textContent = canSelectDifficulty
       ? "Pilih tingkat kesulitan"
       : "Akses tidak tersedia";
-    $("source-note").textContent = currentValidity() === "forever"
+    $("source-note").textContent = canSelectDifficulty
       ? "Pilih tingkat kesulitan untuk melanjutkan."
       : "Masa akses akun tidak dikenali. Silakan masuk kembali.";
     $("start-button").disabled = true;
     return;
   }
   const minutes = Math.floor(config.durationSeconds / 60);
-  const difficultyLabel = currentValidity() === "forever" && selectedDifficulty
+  const difficultyLabel = canSelectDifficulty && selectedDifficulty
     ? ` tingkat ${selectedDifficulty}`
     : "";
   $("session-limit-pill").textContent = `${config.questionCount} soal${difficultyLabel} · ${minutes} menit`;
-  $("source-note").textContent = currentValidity() === "forever"
+  $("source-note").textContent = validity === "forever"
     ? `Akses selamanya · ${config.questionCount} soal ${selectedDifficulty || "acak"}`
-    : `Paket ${currentValidity() === "1-day" ? "1 hari" : "7 hari"} · ${config.questionCount} soal acak`;
+    : validity === "1-day"
+      ? `Paket 1 hari · ${config.questionCount} soal tingkat ${selectedDifficulty || "acak"}`
+      : `Paket 7 hari · ${config.questionCount} soal acak`;
   $("bank-title").textContent = `Bank soal ${selectedTest}`;
-  const answerKeysUnlocked = currentValidity() !== "1-day" || hasCompletedAllTestTypes();
+  const answerKeysUnlocked = validity !== "1-day" || hasCompletedAllTestTypes();
   const reviewAccessText = answerKeysUnlocked
     ? "Kunci jawaban dan pembahasan tersedia setelah sesi."
     : "Selesaikan satu tryout TIU, TKP, dan TWK untuk membuka kunci jawaban dan pembahasan.";
@@ -393,16 +404,22 @@ function updateSessionOptions() {
 }
 
 function configureAccountAccess() {
-  const lifetimeAccess = currentValidity() === "forever";
-  const catAccess = ["7-days", "forever"].includes(currentValidity());
+  const validity = currentValidity();
+  const difficultyAccess = ["1-day", "forever"].includes(validity);
+  const catAccess = ["7-days", "forever"].includes(validity);
   $("cat-simulation-start").classList.toggle("hidden", !catAccess);
   $("cat-simulation-locked").classList.toggle("hidden", catAccess);
-  $("ebook-card").classList.toggle("hidden", !["7-days", "forever"].includes(currentValidity()));
-  $("difficulty-section").classList.toggle("hidden", !lifetimeAccess);
+  $("ebook-card").classList.toggle("hidden", !["7-days", "forever"].includes(validity));
+  $("difficulty-section").classList.toggle("hidden", !difficultyAccess);
   $("difficulty-options").querySelectorAll("[data-difficulty]").forEach((button) => {
-    button.disabled = !lifetimeAccess;
+    button.disabled = !difficultyAccess;
+    const optionDifficulty = button.dataset.difficulty;
+    const optionConfig = DIFFICULTIES[optionDifficulty];
+    button.querySelector("span").textContent = validity === "1-day"
+      ? "10 soal · 12 menit"
+      : `${optionConfig.questionCount} soal · ${Math.floor(optionConfig.durationSeconds / 60)} menit`;
   });
-  if (!lifetimeAccess) {
+  if (!difficultyAccess) {
     selectedDifficulty = null;
     $("difficulty-options").querySelectorAll("[data-difficulty]").forEach((button) => {
       button.classList.remove("selected");
@@ -1093,6 +1110,13 @@ function renderHomeLeaderboardRank() {
   const participants = $("home-rank-participants");
   const message = $("home-rank-message");
   const action = $("home-rank-action");
+  if (currentValidity() === "1-day") {
+    action.dataset.leaderboard = "rank";
+    action.innerHTML = 'Lihat leaderboard Rank XP <span aria-hidden="true">→</span>';
+    loadHomeLeaderboardRank(position, participants, message, "rank-xp");
+    return;
+  }
+  delete action.dataset.leaderboard;
   const hasLeaderboardAccess = ["7-days", "forever"].includes(currentValidity());
   if (!hasLeaderboardAccess) {
     position.textContent = "Terkunci";
@@ -1105,27 +1129,37 @@ function renderHomeLeaderboardRank() {
   loadHomeLeaderboardRank(position, participants, message);
 }
 
-async function loadHomeLeaderboardRank(position, participants, message) {
+async function loadHomeLeaderboardRank(position, participants, message, ranking = "cat") {
   position.textContent = "Memuat...";
   participants.textContent = "Memuat jumlah peserta...";
-  message.textContent = "Selesaikan simulasi CAT untuk masuk leaderboard.";
+  const isRankXp = ranking === "rank-xp";
+  message.textContent = isRankXp
+    ? "Selesaikan tryout untuk mengumpulkan XP dan masuk leaderboard Rank XP."
+    : "Selesaikan simulasi CAT untuk masuk leaderboard.";
   try {
     const response = await fetch("/api/leaderboard", { cache: "no-store" });
     const result = await readApiJson(response);
-    const rank = result && result.leaderboard && result.leaderboard.rank;
-    const participantCount = result && result.leaderboard && result.leaderboard.participantCount;
+    const rankingData = isRankXp ? result && result.rankXpLeaderboard : result && result.leaderboard;
+    const rank = rankingData && rankingData.rank;
+    const participantCount = rankingData && rankingData.participantCount;
     if (!response.ok) throw new Error((result && result.error) || `Peringkat gagal dimuat (${response.status}).`);
     if (!Number.isSafeInteger(participantCount) || participantCount < 0
       || (rank !== null && (!Number.isSafeInteger(rank) || rank < 1 || rank > participantCount))) {
       throw new Error("Data peringkat leaderboard dari server tidak valid.");
     }
     position.textContent = rank === null ? "Belum masuk" : `#${rank}`;
-    participants.textContent = `dari ${participantCount} peserta`;
+    participants.textContent = `dari ${participantCount} peserta${isRankXp ? " Rank XP" : ""}`;
     message.textContent = rank === 1
-      ? "Kamu berada di peringkat 1. Ikuti simulasi CAT lagi untuk memperbarui skor!"
+      ? isRankXp
+        ? "Kamu berada di peringkat 1 Rank XP. Selesaikan tryout lagi untuk menambah XP!"
+        : "Kamu berada di peringkat 1. Ikuti simulasi CAT lagi untuk memperbarui skor!"
       : rank === null
-        ? "Selesaikan simulasi CAT untuk mendapatkan peringkat."
-        : "Ikuti simulasi CAT lagi untuk memperbarui skor dan mengejar peringkat 1.";
+        ? isRankXp
+          ? "Selesaikan tryout untuk mendapatkan XP dan masuk peringkat."
+          : "Selesaikan simulasi CAT untuk mendapatkan peringkat."
+        : isRankXp
+          ? "Selesaikan tryout lagi untuk menambah XP dan mengejar peringkat 1."
+          : "Ikuti simulasi CAT lagi untuk memperbarui skor dan mengejar peringkat 1.";
   } catch (error) {
     console.error("Tidak dapat memuat peringkat pengguna:", error);
     position.textContent = "—";
@@ -1520,8 +1554,8 @@ function handleTiuLearningAction(event) {
   if (action === "dashboard") returnToPracticeLevels();
 }
 
-function showLanding() {
-  if (currentUser()) {
+function showLanding(force = false) {
+  if (currentUser() && !force) {
     showDashboard();
     return;
   }
@@ -2028,7 +2062,14 @@ async function fetchAndRenderLeaderboard() {
       || result.rankLeaderboard.some((user) => !user || typeof user.username !== "string"
         || (user.profilePhotoId !== null && typeof user.profilePhotoId !== "string")
         || !Number.isSafeInteger(user.totalXp) || user.totalXp <= 0
-        || !rankNames.includes(user.rank))) {
+        || !rankNames.includes(user.rank))
+      || !result.rankXpLeaderboard
+      || !Number.isSafeInteger(result.rankXpLeaderboard.participantCount)
+      || result.rankXpLeaderboard.participantCount < 0
+      || (result.rankXpLeaderboard.rank !== null
+        && (!Number.isSafeInteger(result.rankXpLeaderboard.rank)
+          || result.rankXpLeaderboard.rank < 1
+          || result.rankXpLeaderboard.rank > result.rankXpLeaderboard.participantCount))) {
       throw new Error("Data leaderboard dari server tidak valid.");
     }
     message.textContent = "";
@@ -2171,7 +2212,10 @@ function takeUnseenFirst(questionPool, questionCount, rotation, rotationKey, see
   if (difficultyName) {
     const selectedQuestions = [];
     const selectedIds = new Set();
-    Object.entries(QUESTION_DIFFICULTY_MIX[difficultyName]).forEach(([level, count]) => {
+    const difficultyMix = questionCount === 10
+      ? STARTER_DIFFICULTY_MIX[difficultyName]
+      : QUESTION_DIFFICULTY_MIX[difficultyName];
+    Object.entries(difficultyMix).forEach(([level, count]) => {
       const questionsForLevel = questionPool.filter((question) => question.difficulty === level);
       const fresh = takeRotatingQuestions(
         questionsForLevel.filter((question) => !seenIds.has(question.id)),
@@ -2361,7 +2405,7 @@ async function beginQuiz() {
   $("level-options").querySelectorAll("[data-test]").forEach((button) => { button.disabled = true; });
   $("difficulty-options").querySelectorAll("[data-difficulty]").forEach((button) => { button.disabled = true; });
   try {
-    const difficultyName = currentValidity() === "forever" ? selectedDifficulty : null;
+    const difficultyName = ["1-day", "forever"].includes(currentValidity()) ? selectedDifficulty : null;
     const questions = await loadLocalQuestions(difficulty.questionCount, difficultyName);
     const attemptId = await createTryoutAttempt(selectedTest, questions, difficultyName);
     startQuizSession(questions, difficulty.durationSeconds, false, attemptId);
@@ -2981,7 +3025,7 @@ function initialize() {
     button.addEventListener("click", () => {
       selectedTest = button.dataset.test;
       $("level-options").querySelectorAll("[data-test]").forEach((item) => item.classList.toggle("selected", item === button));
-      if (currentValidity() === "forever") {
+      if (["1-day", "forever"].includes(currentValidity())) {
         selectedDifficulty = null;
         $("difficulty-options").querySelectorAll("[data-difficulty]").forEach((item) => {
           item.classList.remove("selected");
@@ -3029,6 +3073,11 @@ function initialize() {
     openPracticeSubject(button.dataset.analysisPractice);
   });
   $("home-rank-action").addEventListener("click", () => {
+    if ($("home-rank-action").dataset.leaderboard === "rank") {
+      showLanding(true);
+      selectLeaderboardTable("rank");
+      return;
+    }
     showSimulation();
     $("cat-simulation-title").scrollIntoView({ behavior: "smooth", block: "center" });
   });

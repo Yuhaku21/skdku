@@ -88,7 +88,7 @@ async function getLeaderboard(currentEmail = null) {
   };
 }
 
-async function getRankLeaderboard() {
+async function getRankLeaderboard(currentEmail = null) {
   const [storedTotals, storedAccounts] = await Promise.all([
     redisCommand(["HGETALL", XP_TOTALS_KEY]),
     redisCommand(["HGETALL", USERS_KEY])
@@ -124,6 +124,7 @@ async function getRankLeaderboard() {
       throw new Error("Masa berlaku akun leaderboard tidak valid.");
     }
     users.push({
+      email,
       username: account.name,
       profilePhotoId: account.profilePhotoUploadedAt && typeof account.profilePhotoId === "string"
         ? account.profilePhotoId
@@ -133,10 +134,15 @@ async function getRankLeaderboard() {
     });
   }
 
-  return users
+  const sortedUsers = users
     .sort((first, second) => second.totalXp - first.totalXp
-      || first.username.localeCompare(second.username, "id"))
-    .slice(0, 5);
+      || first.username.localeCompare(second.username, "id"));
+  const rankIndex = currentEmail ? sortedUsers.findIndex((user) => user.email === currentEmail) : -1;
+  return {
+    users: sortedUsers.slice(0, 5).map(({ email, ...user }) => user),
+    rank: rankIndex < 0 ? null : rankIndex + 1,
+    participantCount: sortedUsers.length
+  };
 }
 
 async function getUserProgress(email) {
@@ -183,11 +189,15 @@ module.exports = async function leaderboardHandler(request, response) {
       && Object.entries(CERTIFICATE_TARGETS).every(([test, target]) => progress[test] >= target);
     const [leaderboard, rankLeaderboard] = await Promise.all([
       getLeaderboard(authenticatedUser ? session.email : null),
-      getRankLeaderboard()
+      getRankLeaderboard(authenticatedUser ? session.email : null)
     ]);
     sendJson(response, 200, {
       users: leaderboard.users,
-      rankLeaderboard,
+      rankLeaderboard: rankLeaderboard.users,
+      rankXpLeaderboard: {
+        rank: rankLeaderboard.rank,
+        participantCount: rankLeaderboard.participantCount
+      },
       leaderboard: {
         rank: leaderboard.rank,
         participantCount: leaderboard.participantCount

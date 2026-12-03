@@ -295,6 +295,41 @@ async function changeUserPassword(request, response, payload) {
   sendJson(response, 200, { success: true, email });
 }
 
+async function deleteUser(request, response, payload) {
+  const session = await getSession(request);
+  if (!session || session.role !== "admin") {
+    sendJson(response, 401, { error: "Hanya admin yang dapat menghapus akun pengguna." });
+    return;
+  }
+
+  const email = typeof payload.email === "string" ? payload.email.trim().toLowerCase() : "";
+  if (!isValidEmail(email)) {
+    sendJson(response, 400, { error: "Email pengguna tidak valid." });
+    return;
+  }
+
+  const stored = await redisCommand(["HGET", USERS_KEY, email]);
+  if (!stored) {
+    sendJson(response, 404, { error: "Akun pengguna tidak ditemukan." });
+    return;
+  }
+  const account = JSON.parse(stored);
+  if (!account || typeof account !== "object" || Array.isArray(account)) {
+    throw new Error("Data akun di database tidak valid.");
+  }
+  if (account.dummy === true) {
+    sendJson(response, 404, { error: "Akun pengguna tidak ditemukan." });
+    return;
+  }
+
+  const deleted = await redisCommand(["HDEL", USERS_KEY, email]);
+  if (deleted !== 1) {
+    sendJson(response, 404, { error: "Akun pengguna tidak ditemukan." });
+    return;
+  }
+  sendJson(response, 200, { success: true, email });
+}
+
 async function listUsers(request, response) {
   const session = await getSession(request);
   if (!session || session.role !== "admin") {
@@ -355,6 +390,7 @@ module.exports = async function authHandler(request, response) {
     if (payload.action === "create-user") return await createUser(request, response, payload);
     if (payload.action === "upgrade-user") return await upgradeUser(request, response, payload);
     if (payload.action === "change-user-password") return await changeUserPassword(request, response, payload);
+    if (payload.action === "delete-user") return await deleteUser(request, response, payload);
     if (payload.action === "list-users") return await listUsers(request, response);
     if (payload.action === "logout") {
       await destroySession(request, response);

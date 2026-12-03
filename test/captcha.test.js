@@ -35,6 +35,7 @@ function addAccount(email, validity) {
 function executeCommand(command) {
   const [operation, ...args] = command;
   if (operation === "GET") return redis.strings.get(args[0]) || null;
+  if (operation === "DEL") return args.reduce((count, key) => count + Number(redis.strings.delete(key)), 0);
   if (operation === "SET") {
     const [key, value, ...options] = args;
     if (options.includes("NX") && redis.strings.has(key)) return null;
@@ -42,6 +43,7 @@ function executeCommand(command) {
     return "OK";
   }
   if (operation === "HGET") return hashFor(args[0]).get(args[1]) || null;
+  if (operation === "HDEL") return Number(hashFor(args[0]).delete(args[1]));
   if (operation === "HGETALL") {
     return Array.from(hashFor(args[0]).entries()).flatMap(([field, value]) => [field, value]);
   }
@@ -73,6 +75,17 @@ async function callAuth(body, token) {
       "content-type": "application/json"
     },
     body,
+    socket: {}
+  };
+  await authHandler(request, response);
+  return { status: response.statusCode, headers: response.headers, body: JSON.parse(response.body || "{}") };
+}
+
+async function callAuthGet(token) {
+  const response = createResponse();
+  const request = {
+    method: "GET",
+    headers: token ? { cookie: `ruangskd_session=${token}` } : {},
     socket: {}
   };
   await authHandler(request, response);
@@ -235,6 +248,39 @@ test("admin user list returns newly created users first and keeps legacy users l
     "legacy@example.com"
   ]);
   assert.equal(result.body.users[2].createdAt, null);
+});
+
+test("admin can delete a user account and immediately revoke its active session", async () => {
+  addAccount("delete-me@example.com", "7-days");
+  const userToken = crypto.randomBytes(32).toString("base64url");
+  const userSessionKey = `ruangskd:session:${crypto.createHash("sha256").update(userToken).digest("hex")}`;
+  redis.strings.set(userSessionKey, JSON.stringify({
+    role: "user",
+    email: "delete-me@example.com",
+    name: "Captcha Tester"
+  }));
+
+  const deleted = await callAuth({ action: "delete-user", email: "DELETE-ME@example.com" }, ADMIN_TOKEN);
+  assert.equal(deleted.status, 200);
+  assert.equal(deleted.body.email, "delete-me@example.com");
+  assert.equal(hashFor("ruangskd:users").has("delete-me@example.com"), false);
+  const revokedSession = await callAuthGet(userToken);
+  assert.equal(revokedSession.status, 200);
+  assert.equal(revokedSession.body.user, null);
+  assert.equal(redis.strings.has(userSessionKey), false);
+});
+
+test("only admins may delete existing non-dummy user accounts", async () => {
+  addAccount("protected@example.com", "7-days");
+  const denied = await callAuth({ action: "delete-user", email: "protected@example.com" }, null);
+  assert.equal(denied.status, 401);
+  assert.equal(hashFor("ruangskd:users").has("protected@example.com"), true);
+
+  const dummy = hashFor("ruangskd:users");
+  dummy.set("dummy@example.com", JSON.stringify({ name: "Dummy", dummy: true }));
+  const protectedDummy = await callAuth({ action: "delete-user", email: "dummy@example.com" }, ADMIN_TOKEN);
+  assert.equal(protectedDummy.status, 404);
+  assert.equal(dummy.has("dummy@example.com"), true);
 });
 
 test("User and Starter login require a valid CAPTCHA", async () => {

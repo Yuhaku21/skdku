@@ -67,11 +67,17 @@ function renderUserAccounts(users, emptyMessage) {
     const actionCell = document.createElement("td");
     const upgradeCell = document.createElement("td");
     const changePasswordButton = document.createElement("button");
+    const deleteUserButton = document.createElement("button");
     changePasswordButton.className = "button button-outline admin-change-password-button";
     changePasswordButton.type = "button";
     changePasswordButton.dataset.changePassword = "true";
     changePasswordButton.dataset.email = user.email;
     changePasswordButton.textContent = "Ubah password";
+    deleteUserButton.className = "button button-outline admin-delete-user-button";
+    deleteUserButton.type = "button";
+    deleteUserButton.dataset.deleteUser = "true";
+    deleteUserButton.dataset.email = user.email;
+    deleteUserButton.textContent = "Hapus akun";
     const upgradeControls = document.createElement("div");
     upgradeControls.className = "admin-upgrade-controls";
     const upgradeSelect = document.createElement("select");
@@ -105,7 +111,7 @@ function renderUserAccounts(users, emptyMessage) {
       })
       : "Tanggal tidak tersedia";
     validityCell.textContent = formatAccountValidity(user);
-    actionCell.append(changePasswordButton);
+    actionCell.append(changePasswordButton, deleteUserButton);
     if (user.expiresAt !== null && Number.isSafeInteger(user.expiresAt) && user.expiresAt <= Date.now()) {
       validityCell.className = "admin-user-expired";
     }
@@ -200,6 +206,27 @@ async function handleUpgradeUser(email, validity, button) {
     }
   } catch (error) {
     message.textContent = error.message || "Akun pengguna tidak dapat di-upgrade.";
+  } finally {
+    button.disabled = false;
+  }
+}
+
+async function handleDeleteUser(email, button) {
+  if (!window.confirm(`Hapus akun ${email}? Pengguna tidak akan dapat masuk lagi.`)) return;
+
+  const message = $("admin-users-message");
+  message.classList.remove("success");
+  message.textContent = "";
+  button.disabled = true;
+  try {
+    await sendAuthRequest({ action: "delete-user", email });
+    await loadUserAccounts();
+    if (!message.textContent) {
+      message.textContent = `Akun ${email} berhasil dihapus.`;
+      message.classList.add("success");
+    }
+  } catch (error) {
+    message.textContent = error.message || "Akun pengguna tidak dapat dihapus.";
   } finally {
     button.disabled = false;
   }
@@ -342,6 +369,8 @@ function initializeAdminPage() {
       const validity = row.querySelector("[data-upgrade-validity]").value;
       handleUpgradeUser(upgradeButton.dataset.email, validity, upgradeButton);
     }
+    const deleteButton = event.target.closest("[data-delete-user]");
+    if (deleteButton) handleDeleteUser(deleteButton.dataset.email, deleteButton);
   });
   $("change-password-form").addEventListener("submit", handleChangePassword);
   $("cancel-change-password").addEventListener("click", () => $("change-password-dialog").close());

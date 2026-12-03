@@ -307,6 +307,7 @@ form label { display: block; margin: 16px 0 8px; font-weight: 700; color: #4c586
 .admin-users-table .admin-users-empty { padding: 23px 12px; color: #9aa2b0; text-align: center; }
 .admin-users-table .admin-user-expired { color: var(--red); font-weight: 700; }
 .admin-change-password-button { padding: 8px 10px; font-size: 10px; white-space: nowrap; }
+.admin-delete-user-button { padding: 8px 10px; color: var(--red); font-size: 10px; white-space: nowrap; }
 .admin-upgrade-controls { display: flex; align-items: center; gap: 7px; min-width: 190px; }
 .admin-upgrade-select { flex: 1; width: auto; height: 36px; min-width: 100px; padding: 0 8px; font-size: 10px; }
 .admin-upgrade-button { padding: 8px 10px; font-size: 10px; white-space: nowrap; }

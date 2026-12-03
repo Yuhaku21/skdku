@@ -146,6 +146,29 @@ function questionsForDifficulty(difficulty) {
     .slice(0, count));
 }
 
+function starterQuestionsForDifficulty(difficulty) {
+  const mix = {
+    mudah: { mudah: 8, menengah: 2 },
+    menengah: { mudah: 2, menengah: 6, sulit: 2 },
+    sulit: { mudah: 1, menengah: 3, sulit: 6 }
+  }[difficulty];
+  return Object.entries(mix).flatMap(([level, count]) => tiuQuestions
+    .filter((question) => question.difficulty === level)
+    .slice(0, count));
+}
+
+function setAccountValidity(validity) {
+  const account = { name: "XP Tester", validity, expiresAt: Date.now() + 60 * 60 * 1000 };
+  hashFor("ruangskd:users").set(EMAIL, JSON.stringify(account));
+  redis.strings.set(SESSION_KEY, JSON.stringify({
+    role: "user",
+    email: EMAIL,
+    name: account.name,
+    validity,
+    expiresAt: account.expiresAt
+  }));
+}
+
 function questionRefs() {
   return questionsForDifficulty("mudah")
     .map((question) => ({ id: question.id, test: "TIU" }));
@@ -311,6 +334,37 @@ test("the server requires and verifies the selected question difficulty mix", as
   assert.equal(matchingDifficulty.body.difficulty, "menengah");
 });
 
+test("Starter can select each difficulty while remaining limited to 10 questions", async () => {
+  setAccountValidity("1-day");
+  const missingDifficulty = await callHandler(tryoutHandler, "POST", {
+    action: "start",
+    test: "TIU",
+    questions: starterQuestionsForDifficulty("mudah").map((question) => ({ id: question.id, test: "TIU" }))
+  });
+  assert.equal(missingDifficulty.status, 400);
+
+  for (const difficulty of ["mudah", "menengah", "sulit"]) {
+    const questions = starterQuestionsForDifficulty(difficulty);
+    assert.equal(questions.length, 10);
+    const result = await callHandler(tryoutHandler, "POST", {
+      action: "start",
+      test: "TIU",
+      difficulty,
+      questions: questions.map((question) => ({ id: question.id, test: "TIU" }))
+    });
+    assert.equal(result.status, 200);
+    assert.equal(result.body.difficulty, difficulty);
+  }
+
+  const tooManyQuestions = await callHandler(tryoutHandler, "POST", {
+    action: "start",
+    test: "TIU",
+    difficulty: "menengah",
+    questions: questionRefsForDifficulty("menengah")
+  });
+  assert.equal(tooManyQuestions.status, 403);
+});
+
 test("server issues results, ignores client score fields, and awards a result only once", async () => {
   const start = await callHandler(tryoutHandler, "POST", {
     action: "start",
@@ -472,4 +526,40 @@ test("leaderboard returns the five highest active users by XP", async () => {
   ]);
   assert.equal(response.body.rankLeaderboard[0].rank, "Luminary");
   assert.equal(response.body.rankLeaderboard[0].totalXp, 20000);
+  assert.deepEqual(response.body.rankXpLeaderboard, { rank: 1, participantCount: 6 });
+});
+
+test("active Starter accounts appear in the XP leaderboard with their rank position", async () => {
+  const users = hashFor("ruangskd:users");
+  const totals = hashFor("ruangskd:xp:totals");
+  const expiresAt = Date.now() + 60 * 60 * 1000;
+  users.set(EMAIL, JSON.stringify({
+    name: "Starter Tester",
+    validity: "1-day",
+    expiresAt
+  }));
+  totals.set(EMAIL, "500");
+  users.set("top@example.com", JSON.stringify({
+    name: "Top Player",
+    validity: "forever",
+    expiresAt: null
+  }));
+  totals.set("top@example.com", "1000");
+  redis.strings.set(SESSION_KEY, JSON.stringify({
+    role: "user",
+    email: EMAIL,
+    name: "Starter Tester",
+    validity: "1-day",
+    expiresAt
+  }));
+
+  const response = await callHandler(leaderboardHandler, "GET");
+  assert.equal(response.status, 200);
+  assert.deepEqual(response.body.rankXpLeaderboard, { rank: 2, participantCount: 2 });
+  assert.deepEqual(response.body.rankLeaderboard.map((user) => user.username), [
+    "Top Player",
+    "Starter Tester"
+  ]);
+  assert.equal(response.body.rankLeaderboard[1].rank, "Explorer");
+  assert.equal(response.body.leaderboard.rank, null);
 });

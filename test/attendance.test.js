@@ -14,6 +14,7 @@ let originalEnvironment;
 function executeCommand(command) {
   const [operation, ...args] = command;
   if (operation === "GET") return redis.strings.get(args[0]) || null;
+  if (operation === "HGET") return redis.hashes.get(args[0]) && redis.hashes.get(args[0]).get(args[1]) || null;
   if (operation === "SADD") {
     const [key, ...members] = args;
     if (!redis.sets.has(key)) redis.sets.set(key, new Set());
@@ -50,7 +51,8 @@ beforeEach(() => {
     url: process.env.UPSTASH_REDIS_REST_URL,
     token: process.env.UPSTASH_REDIS_REST_TOKEN
   };
-  redis = { strings: new Map(), sets: new Map() };
+  redis = { strings: new Map(), sets: new Map(), hashes: new Map() };
+  redis.hashes.set("ruangskd:users", new Map([[EMAIL, JSON.stringify({ name: "Attendance Tester" })]]));
   redis.strings.set(SESSION_KEY, JSON.stringify({ role: "user", email: EMAIL }));
   global.fetch = async (url, options) => ({
     ok: true,
