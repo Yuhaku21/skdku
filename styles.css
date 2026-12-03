@@ -955,6 +955,9 @@ form label { display: block; margin: 16px 0 8px; font-weight: 700; color: #4c586
 .home-rank-copy > p { margin: 0; color: var(--muted); font-size: 11px; }
 .home-rank-copy .home-rank-message { margin: 2px 0 5px; color: #555d72; }
 .home-rank-copy .button { padding: 9px 12px; font-size: 10px; }
+.practice-view.starter-tryout-first { display: flex; flex-direction: column; }
+.practice-view.starter-tryout-first > .practice-tryout-grid { order: 1; }
+.practice-view.starter-tryout-first > .practice-learning-gate { order: 2; }
 .practice-tryout-grid { margin-top: 0; }
 .practice-learning-gate { position: relative; margin-bottom: 18px; }
 .practice-learning-content { transition: filter .2s ease, opacity .2s ease; }

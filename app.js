@@ -1189,6 +1189,7 @@ function configurePracticeLearningAccess() {
   content.setAttribute("aria-hidden", String(starterAccount));
   $("practice-learning-gate").classList.toggle("is-locked", starterAccount);
   $("starter-learning-overlay").classList.toggle("hidden", !starterAccount);
+  $("practice-view").classList.toggle("starter-tryout-first", starterAccount);
 }
 
 function showPractice() {
