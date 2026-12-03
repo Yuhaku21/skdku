@@ -28,6 +28,7 @@ function showAdminPanel(user) {
   $("admin-users-section").classList.remove("hidden");
   $("admin-navigation").classList.remove("hidden");
   $("admin-welcome").textContent = `Login sebagai ${user.username}. Buat akun dan berikan kredensialnya kepada pengguna dengan aman.`;
+  document.dispatchEvent(new Event("admin-session-ready"));
   loadUserAccounts();
 }
 

@@ -56,6 +56,18 @@ async function listReports(response, session) {
   sendJson(response, 200, reports);
 }
 
+async function getReportCount(response, session) {
+  if (!session || session.role !== "admin") {
+    sendJson(response, 401, { error: "Hanya admin yang dapat melihat jumlah laporan bug." });
+    return;
+  }
+  const count = await redisCommand(["LLEN", REPORTS_KEY]);
+  if (!Number.isSafeInteger(count) || count < 0) {
+    throw new Error("Jumlah laporan bug di database tidak valid.");
+  }
+  sendJson(response, 200, { count });
+}
+
 function getDiscordWebhookUrl() {
   const configuredUrl = process.env.DISCORD_BUG_REPORT_WEBHOOK_URL;
   if (!configuredUrl) {
@@ -175,6 +187,10 @@ module.exports = async function bugReportsHandler(request, response) {
   try {
     const session = await getSession(request);
     if (request.method === "GET") {
+      if (getRequestUrl(request).searchParams.get("count") === "1") {
+        await getReportCount(response, session);
+        return;
+      }
       await listReports(response, session);
       return;
     }

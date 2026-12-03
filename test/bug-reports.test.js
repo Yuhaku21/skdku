@@ -31,6 +31,7 @@ function executeCommand(command) {
     const list = redis.lists.get(args[0]) || [];
     return list.slice(Number(args[1]), Number(args[2]) + 1);
   }
+  if (operation === "LLEN") return (redis.lists.get(args[0]) || []).length;
   if (operation === "EVAL") {
     const keyCount = Number(args[1]);
     const [reportsKey] = args.slice(2, 2 + keyCount);
@@ -135,6 +136,12 @@ test("user can submit a report and send its image to Discord while admin sees te
   assert.equal(discordRequests[0].image.name, "laporan-bug.webp");
   assert.equal(discordRequests[0].image.type, "image/webp");
   assert.equal(Buffer.from(await discordRequests[0].image.arrayBuffer()).toString("base64"), WEBP);
+
+  const count = await callHandler("GET", undefined, ADMIN_TOKEN, "/api/bug-reports?count=1");
+  assert.equal(count.status, 200);
+  assert.deepEqual(JSON.parse(count.body), { count: 1 });
+  const deniedCount = await callHandler("GET", undefined, USER_TOKEN, "/api/bug-reports?count=1");
+  assert.equal(deniedCount.status, 401);
 
   const listed = await callHandler("GET", undefined, ADMIN_TOKEN);
   assert.equal(listed.status, 200);
