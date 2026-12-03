@@ -28,7 +28,6 @@ function showAdminPanel(user) {
   $("admin-users-section").classList.remove("hidden");
   $("admin-navigation").classList.remove("hidden");
   $("admin-welcome").textContent = `Login sebagai ${user.username}. Buat akun dan berikan kredensialnya kepada pengguna dengan aman.`;
-  window.turnstileCaptcha.render($("create-user-form"));
   loadUserAccounts();
 }
 
@@ -304,23 +303,16 @@ async function handleAdminLogin(event) {
 
 async function handleCreateUser(event) {
   event.preventDefault();
-  const form = event.currentTarget;
   const message = $("create-user-message");
   message.classList.remove("success");
   message.textContent = "";
-  const captchaToken = window.turnstileCaptcha.token(form);
-  if (!captchaToken) {
-    message.textContent = "Centang verifikasi CAPTCHA sebelum membuat akun.";
-    return;
-  }
   try {
     const result = await sendAuthRequest({
       action: "create-user",
       name: $("new-user-name").value.trim(),
       email: $("new-user-email").value.trim(),
       password: $("new-user-password").value,
-      validity: $("new-user-validity").value,
-      captchaToken
+      validity: $("new-user-validity").value
     });
     $("create-user-form").reset();
     const duration = result.user.validity === "forever" ? "selamanya" : result.user.validity === "1-day" ? "1 hari" : "7 hari";
@@ -331,8 +323,6 @@ async function handleCreateUser(event) {
     loadUserAccounts();
   } catch (error) {
     message.textContent = error.message || "Akun tidak dapat dibuat.";
-  } finally {
-    window.turnstileCaptcha.reset(form);
   }
 }
 

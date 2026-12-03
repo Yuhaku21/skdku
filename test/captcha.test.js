@@ -188,15 +188,15 @@ test("Starter registration fails closed when the server secret is missing", asyn
   assert.equal(verifiedTokens.length, 0);
 });
 
-test("Admin-created accounts require a valid CAPTCHA", async () => {
-  const missingToken = await callAuth({
+test("Admin-created accounts do not require CAPTCHA after admin authorization", async () => {
+  const unauthenticated = await callAuth({
     action: "create-user",
     name: "Admin User",
     email: "admin-created@example.com",
     password: "A-secure-password-123",
     validity: "7-days"
-  }, ADMIN_TOKEN);
-  assert.equal(missingToken.status, 400);
+  });
+  assert.equal(unauthenticated.status, 401);
   assert.equal(hashFor("ruangskd:users").has("admin-created@example.com"), false);
 
   const result = await callAuth({
@@ -204,13 +204,11 @@ test("Admin-created accounts require a valid CAPTCHA", async () => {
     name: "Admin User",
     email: "admin-created@example.com",
     password: "A-secure-password-123",
-    validity: "7-days",
-    captchaToken: "admin-create-token"
+    validity: "7-days"
   }, ADMIN_TOKEN);
-
   assert.equal(result.status, 201);
   assert.equal(result.body.user.email, "admin-created@example.com");
-  assert.deepEqual(verifiedTokens, ["admin-create-token"]);
+  assert.deepEqual(verifiedTokens, []);
   const account = JSON.parse(hashFor("ruangskd:users").get("admin-created@example.com"));
   assert.ok(Number.isSafeInteger(account.createdAt));
 });

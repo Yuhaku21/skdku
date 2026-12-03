@@ -210,8 +210,6 @@ async function createUser(request, response, payload) {
     return;
   }
 
-  if (!await requireCaptcha(payload, response)) return;
-
   const createdAt = Date.now();
   const expiresAt = ACCOUNT_VALIDITY_MS[validity] === null ? null : createdAt + ACCOUNT_VALIDITY_MS[validity];
   const salt = crypto.randomBytes(16).toString("hex");
