@@ -287,6 +287,7 @@ form label { display: block; margin: 16px 0 8px; font-weight: 700; color: #4c586
 .admin-create-card { padding: 21px; border: 1px solid var(--line); border-radius: 17px; background: var(--paper); }
 .admin-create-card > .muted { margin: 0 0 18px; }
 .admin-users-card { margin: 0 28px 48px; padding: 23px 25px; border: 1px solid var(--line); border-radius: 17px; background: var(--paper); }
+.admin-bug-reports-card { margin: 0 0 48px; padding: 23px 25px; border: 1px solid var(--line); border-radius: 17px; background: var(--paper); }
 .admin-users-heading { display: flex; justify-content: space-between; align-items: center; gap: 15px; margin-bottom: 15px; }
 .admin-users-heading h2 { margin: 8px 0 0; font: 800 18px "Manrope", sans-serif; letter-spacing: -.5px; }
 .admin-users-controls { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; margin-bottom: 16px; }
@@ -306,6 +307,11 @@ form label { display: block; margin: 16px 0 8px; font-weight: 700; color: #4c586
 .admin-users-table tbody tr:last-child td { border-bottom: 0; }
 .admin-users-table .admin-users-empty { padding: 23px 12px; color: #9aa2b0; text-align: center; }
 .admin-users-table .admin-user-expired { color: var(--red); font-weight: 700; }
+.admin-bug-reports-table { min-width: 760px; }
+.admin-bug-report-description { max-width: 560px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.admin-resolve-report-button { padding: 8px 11px; background: #238a59; color: white; font-size: 10px; white-space: nowrap; }
+.admin-resolve-report-button:hover { background: #1b7048; }
+.admin-resolve-report-button:disabled { cursor: wait; opacity: .7; }
 .admin-change-password-button { padding: 8px 10px; font-size: 10px; white-space: nowrap; }
 .admin-delete-user-button { padding: 8px 10px; color: var(--red); font-size: 10px; white-space: nowrap; }
 .admin-upgrade-controls { display: flex; align-items: center; gap: 7px; min-width: 190px; }
@@ -351,13 +357,6 @@ form label { display: block; margin: 16px 0 8px; font-weight: 700; color: #4c586
 .admin-quick-link strong { font-size: 12px; }
 .admin-quick-link small { color: var(--muted); font-size: 10px; }
 .quick-link-arrow { margin-left: auto; color: var(--violet); font-size: 18px; }
-.admin-bug-report-list { display: grid; gap: 13px; }
-.admin-bug-report-card { display: grid; gap: 13px; padding: 20px; border: 1px solid var(--line); border-radius: 15px; background: var(--paper); box-shadow: 0 8px 26px #17203308; }
-.admin-bug-report-card header { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
-.admin-bug-report-card header strong { color: var(--ink); font: 800 13px "Manrope", sans-serif; }
-.admin-bug-report-card time { color: var(--muted); font-size: 10px; text-align: right; }
-.admin-bug-report-card p { margin: 0; color: var(--ink); font-size: 12px; line-height: 1.7; white-space: pre-wrap; overflow-wrap: anywhere; }
-.admin-bug-report-empty { padding: 24px; border: 1px solid var(--line); border-radius: 15px; background: var(--paper); color: var(--muted); font-size: 12px; text-align: center; }
 .admin-bank-import-card, .admin-bank-list-card { margin-bottom: 20px; padding: 24px; border: 1px solid var(--line); border-radius: 17px; background: var(--paper); }
 .admin-bank-import-card .admin-users-heading, .admin-bank-list-card .admin-users-heading { margin-bottom: 12px; }
 .admin-bank-import-card .admin-users-heading h2, .admin-bank-list-card .admin-users-heading h2 { margin: 7px 0 0; font: 800 18px "Manrope", sans-serif; letter-spacing: -.5px; }
@@ -732,7 +731,7 @@ form label { display: block; margin: 16px 0 8px; font-weight: 700; color: #4c586
   .landing-review-slide { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .auth-view { min-height: 0; padding: 36px 0 45px; }
   .starter-auth-view { min-height: 0; padding: 38px 0 48px; }
-  .admin-users-card { margin: 0 0 38px; }
+  .admin-users-card, .admin-bug-reports-card { margin: 0 0 38px; }
   .admin-users-controls { align-items: stretch; flex-direction: column; }
   .admin-users-filters { width: 100%; }
   .dashboard-view { padding: 39px 0 48px; }
@@ -773,7 +772,7 @@ form label { display: block; margin: 16px 0 8px; font-weight: 700; color: #4c586
   .admin-welcome-banner .welcome-icon { flex: 0 0 40px; }
   .admin-stat-grid, .admin-quick-links { grid-template-columns: 1fr; gap: 11px; }
   .admin-stat-card { min-height: 158px; padding: 19px; }
-  .admin-bug-report-card { padding: 17px 14px; }
+  .admin-bug-reports-card { padding: 18px 14px; }
   .admin-bank-import-card, .admin-bank-list-card { padding: 18px 14px; }
   .admin-figural-card { padding: 18px 14px; }
   .bank-import-fields { grid-template-columns: 1fr; gap: 10px; }
@@ -835,7 +834,7 @@ form label { display: block; margin: 16px 0 8px; font-weight: 700; color: #4c586
   .welcome-row { align-items: flex-start; flex-direction: column; gap: 14px; }
   .welcome-row h1 { font-size: 25px; }
   .welcome-icon { width: 45px; height: 45px; }
-  .admin-create-card, .admin-users-card { padding: 18px 15px; }
+  .admin-create-card, .admin-users-card, .admin-bug-reports-card { padding: 18px 15px; }
   .admin-users-heading { align-items: flex-start; }
   .admin-users-heading h2 { font-size: 16px; }
   .admin-users-controls { align-items: stretch; flex-direction: column; }

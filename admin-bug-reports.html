@@ -38,7 +38,47 @@
           <div class="welcome-icon" aria-hidden="true">!</div>
         </section>
         <p id="admin-bug-reports-message" class="form-message" aria-live="polite">Memuat laporan bug...</p>
-        <section id="admin-bug-reports-list" class="admin-bug-report-list" aria-label="Daftar laporan bug"></section>
+        <section class="admin-bug-reports-card" aria-labelledby="admin-bug-reports-heading">
+          <div class="admin-users-heading">
+            <div>
+              <span class="section-kicker">DAFTAR LAPORAN</span>
+              <h2 id="admin-bug-reports-heading">Laporan dari pengguna</h2>
+            </div>
+            <button id="refresh-bug-reports-button" class="button button-outline" type="button">Muat ulang</button>
+          </div>
+          <div class="admin-users-controls">
+            <form class="admin-users-filters" id="admin-bug-reports-filter-form">
+              <label class="admin-user-filter" for="admin-bug-report-search">
+                <span>Filter nama atau isi laporan</span>
+                <input id="admin-bug-report-search" class="form-input" type="search" autocomplete="off" placeholder="Cari laporan..." />
+              </label>
+              <label class="admin-user-filter admin-user-sort" for="admin-bug-report-sort">
+                <span>Urutkan laporan</span>
+                <select id="admin-bug-report-sort" class="form-input">
+                  <option value="newest">Terbaru</option>
+                  <option value="oldest">Terlama</option>
+                  <option value="name">Nama A–Z</option>
+                </select>
+              </label>
+              <button class="button button-primary admin-user-search-button" type="submit">Cari</button>
+            </form>
+            <div class="admin-users-pagination" aria-label="Navigasi halaman laporan bug">
+              <span id="admin-bug-reports-page-info" aria-live="polite">Memuat laporan...</span>
+              <button id="admin-bug-reports-prev-page" class="button button-outline" type="button" disabled>Sebelumnya</button>
+              <button id="admin-bug-reports-next-page" class="button button-outline" type="button" disabled>Berikutnya</button>
+            </div>
+          </div>
+          <div class="admin-table-wrap">
+            <table class="admin-users-table admin-bug-reports-table">
+              <thead>
+                <tr><th>Nama user</th><th>Tanggal report</th><th>Laporan</th><th>Aksi</th></tr>
+              </thead>
+              <tbody id="admin-bug-reports-table-body">
+                <tr><td colspan="4" class="admin-users-empty">Memuat laporan bug...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
       </main>
       <footer class="footer"><span>© 2026 Ruang SKD</span><span>Area pengelolaan admin.</span></footer>
     </div>

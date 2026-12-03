@@ -12,7 +12,13 @@ async function loadBugReportCount() {
   if (!Number.isSafeInteger(result.count) || result.count < 0) {
     throw new Error("Format jumlah laporan bug tidak valid.");
   }
-  if (result.count === 0) return;
+  if (result.count === 0) {
+    badge.textContent = "";
+    badge.removeAttribute("aria-label");
+    badge.removeAttribute("title");
+    badge.hidden = true;
+    return;
+  }
   badge.textContent = result.count > 99 ? "99+" : String(result.count);
   badge.setAttribute("aria-label", `${result.count} laporan bug`);
   badge.title = `${result.count} laporan bug`;
@@ -30,5 +36,9 @@ function showBugReportCountError(error) {
 loadBugReportCount().catch(showBugReportCountError);
 
 document.addEventListener("admin-session-ready", () => {
+  loadBugReportCount().catch(showBugReportCountError);
+});
+
+document.addEventListener("admin-bug-report-count-refresh", () => {
   loadBugReportCount().catch(showBugReportCountError);
 });

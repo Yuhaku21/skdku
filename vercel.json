@@ -3,6 +3,8 @@
     { "source": "/admin-login", "destination": "/admin-register.html" },
     { "source": "/admin-register", "destination": "/admin-register.html" },
     { "source": "/admin", "destination": "/admin.html" },
+    { "source": "/admin-bug-report", "destination": "/admin-bug-reports.html" },
+    { "source": "/admin-bug-reports", "destination": "/admin-bug-reports.html" },
     { "source": "/login", "destination": "/index.html" },
     { "source": "/bank-soal", "destination": "/bank-soal.html" },
     { "source": "/api/admin-dashboard", "destination": "/api/bug-reports?action=admin-dashboard" }

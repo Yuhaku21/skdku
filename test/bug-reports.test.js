@@ -34,13 +34,25 @@ function executeCommand(command) {
   if (operation === "LLEN") return (redis.lists.get(args[0]) || []).length;
   if (operation === "EVAL") {
     const keyCount = Number(args[1]);
-    const [reportsKey] = args.slice(2, 2 + keyCount);
-    const [reportJson, maxReports] = args.slice(2 + keyCount);
-    const reports = redis.lists.get(reportsKey) || [];
-    reports.unshift(reportJson);
-    if (reports.length > Number(maxReports)) reports.pop();
-    redis.lists.set(reportsKey, reports);
-    return 1;
+    const keys = args.slice(2, 2 + keyCount);
+    const values = args.slice(2 + keyCount);
+    const reports = redis.lists.get(keys[0]) || [];
+    if (keyCount === 1) {
+      reports.unshift(values[0]);
+      if (reports.length > Number(values[1])) reports.pop();
+      redis.lists.set(keys[0], reports);
+      return 1;
+    }
+    if (keyCount === 2) {
+      const reportIndex = reports.findIndex((entry) => JSON.parse(entry).id === values[0]);
+      if (reportIndex === -1) return 0;
+      const [removed] = reports.splice(reportIndex, 1);
+      const report = JSON.parse(removed);
+      if (typeof report.imageId === "string") hashFor(keys[1]).delete(report.imageId);
+      redis.lists.set(keys[0], reports);
+      return 1;
+    }
+    throw new Error(`Unsupported fake Redis EVAL key count: ${keyCount}`);
   }
   throw new Error(`Unsupported fake Redis command: ${operation}`);
 }
@@ -180,6 +192,38 @@ test("admin bug report list returns report text without exposing legacy image fi
   assert.equal(Object.hasOwn(report, "imageId"), false);
 
   assert.equal((await callHandler("GET", undefined, USER_TOKEN)).status, 401);
+});
+
+test("admin can mark a report fixed and delete it from the list", async () => {
+  const reportId = crypto.randomUUID();
+  const imageId = crypto.randomUUID();
+  const report = {
+    id: reportId,
+    imageId,
+    username: "Legacy User",
+    description: "Laporan yang sudah diperbaiki",
+    createdAt: new Date().toISOString()
+  };
+  redis.lists.set("ruangskd:bug-reports", [JSON.stringify(report)]);
+  hashFor("ruangskd:bug-report-images").set(imageId, "legacy-image-data");
+
+  const denied = await callHandler("DELETE", undefined, USER_TOKEN, `/api/bug-reports?id=${reportId}`);
+  assert.equal(denied.status, 401);
+  assert.equal(redis.lists.get("ruangskd:bug-reports").length, 1);
+
+  const invalidId = await callHandler("DELETE", undefined, ADMIN_TOKEN, "/api/bug-reports?id=invalid");
+  assert.equal(invalidId.status, 400);
+
+  const deleted = await callHandler("DELETE", undefined, ADMIN_TOKEN, `/api/bug-reports?id=${reportId}`);
+  assert.equal(deleted.status, 200);
+  assert.deepEqual(JSON.parse(deleted.body), { success: true });
+  assert.deepEqual(redis.lists.get("ruangskd:bug-reports"), []);
+  assert.equal(hashFor("ruangskd:bug-report-images").has(imageId), false);
+
+  const count = await callHandler("GET", undefined, ADMIN_TOKEN, "/api/bug-reports?count=1");
+  assert.deepEqual(JSON.parse(count.body), { count: 0 });
+  const missing = await callHandler("DELETE", undefined, ADMIN_TOKEN, `/api/bug-reports?id=${reportId}`);
+  assert.equal(missing.status, 404);
 });
 
 test("bug report submission fails clearly when Discord webhook is missing or rejects the report", async () => {

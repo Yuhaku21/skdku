@@ -349,6 +349,7 @@ const server = http.createServer((request, response) => {
     "/": "index.html",
     "/login": "index.html",
     "/admin": "admin.html",
+    "/admin-bug-report": "admin-bug-reports.html",
     "/admin-bug-reports": "admin-bug-reports.html",
     "/admin-login": "admin-register.html",
     "/admin-register": "admin-register.html",

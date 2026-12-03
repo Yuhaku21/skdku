@@ -17,6 +17,18 @@ const APPEND_REPORT_SCRIPT = [
   "end",
   "return 1"
 ].join("\n");
+const DELETE_REPORT_SCRIPT = [
+  "local entries = redis.call('LRANGE', KEYS[1], 0, -1)",
+  "for _, entry in ipairs(entries) do",
+  "  local report = cjson.decode(entry)",
+  "  if report.id == ARGV[1] then",
+  "    redis.call('LREM', KEYS[1], 1, entry)",
+  "    if type(report.imageId) == 'string' then redis.call('HDEL', KEYS[2], report.imageId) end",
+  "    return 1",
+  "  end",
+  "end",
+  "return 0"
+].join("\n");
 
 function getRequestUrl(request) {
   return new URL(request.url || "/api/bug-reports", `http://${request.headers.host || "localhost"}`);
@@ -66,6 +78,31 @@ async function getReportCount(response, session) {
     throw new Error("Jumlah laporan bug di database tidak valid.");
   }
   sendJson(response, 200, { count });
+}
+
+async function deleteReport(request, response, session) {
+  if (!session || session.role !== "admin") {
+    sendJson(response, 401, { error: "Hanya admin yang dapat menghapus laporan bug." });
+    return;
+  }
+  const reportId = getRequestUrl(request).searchParams.get("id");
+  if (!REPORT_ID_PATTERN.test(reportId || "")) {
+    sendJson(response, 400, { error: "ID laporan bug tidak valid." });
+    return;
+  }
+  const deleted = await redisCommand([
+    "EVAL",
+    DELETE_REPORT_SCRIPT,
+    2,
+    REPORTS_KEY,
+    "ruangskd:bug-report-images",
+    reportId
+  ]);
+  if (deleted !== 1) {
+    sendJson(response, 404, { error: "Laporan bug tidak ditemukan." });
+    return;
+  }
+  sendJson(response, 200, { success: true });
 }
 
 function getDiscordWebhookUrl() {
@@ -179,8 +216,8 @@ module.exports = async function bugReportsHandler(request, response) {
     await adminDashboardHandler(request, response);
     return;
   }
-  if (!["GET", "POST"].includes(request.method)) {
-    response.setHeader("Allow", "GET, POST");
+  if (!["GET", "POST", "DELETE"].includes(request.method)) {
+    response.setHeader("Allow", "GET, POST, DELETE");
     sendJson(response, 405, { error: "Metode tidak diizinkan." });
     return;
   }
@@ -192,6 +229,10 @@ module.exports = async function bugReportsHandler(request, response) {
         return;
       }
       await listReports(response, session);
+      return;
+    }
+    if (request.method === "DELETE") {
+      await deleteReport(request, response, session);
       return;
     }
     await createReport(request, response, session);
