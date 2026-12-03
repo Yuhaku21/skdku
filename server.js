@@ -11,6 +11,7 @@ const rankHandler = require("./api/rank");
 const attendanceHandler = require("./api/attendance");
 const ebookHandler = require("./api/ebook");
 const profileHandler = require("./api/profile");
+const bugReportsHandler = require("./api/bug-reports");
 const questionBankHandler = require("./api/question-bank");
 const questionImageHandler = require("./api/question-image");
 const adminDashboardHandler = require("./api/admin-dashboard");
@@ -22,6 +23,7 @@ const ROOT = __dirname;
 const REVIEWS_FILE = path.resolve(process.env.REVIEWS_FILE || path.join(ROOT, "data", "reviews.json"));
 const MAX_REVIEW_BODY_BYTES = 8192;
 const MAX_PROFILE_BODY_BYTES = 30 * 1024;
+const MAX_BUG_REPORT_BODY_BYTES = 180 * 1024;
 const MAX_QUESTION_BANK_BODY_BYTES = 2 * 1024 * 1024;
 const MAX_STORED_REVIEWS = 1000;
 const MIME_TYPES = {
@@ -170,6 +172,13 @@ async function handleProfileApi(request, response) {
   await profileHandler(request, response);
 }
 
+async function handleBugReportsApi(request, response) {
+  if (request.method === "POST" && /^application\/json(?:\s*;|$)/i.test(request.headers["content-type"] || "")) {
+    request.body = await readJsonBody(request, MAX_BUG_REPORT_BODY_BYTES);
+  }
+  await bugReportsHandler(request, response);
+}
+
 async function handleTryoutApi(request, response) {
   if (request.method === "POST" && /^application\/json(?:\s*;|$)/i.test(request.headers["content-type"] || "")) {
     request.body = await readJsonBody(request);
@@ -251,6 +260,22 @@ const server = http.createServer((request, response) => {
     return;
   }
 
+  if (pathname === "/api/bug-reports") {
+    handleBugReportsApi(request, response).catch((error) => {
+      if (error.statusCode && error.statusCode < 600) {
+        sendJson(response, error.statusCode, { error: error.message });
+        return;
+      }
+      console.error("API laporan bug gagal:", error);
+      if (response.headersSent) {
+        response.destroy();
+        return;
+      }
+      sendJson(response, 500, { error: "Laporan bug tidak dapat diproses saat ini." });
+    });
+    return;
+  }
+
   if (pathname === "/api/tryout") {
     handleTryoutApi(request, response).catch((error) => {
       if (error.statusCode && error.statusCode < 600) {
@@ -324,6 +349,7 @@ const server = http.createServer((request, response) => {
     "/": "index.html",
     "/login": "index.html",
     "/admin": "admin.html",
+    "/admin-bug-reports": "admin-bug-reports.html",
     "/admin-login": "admin-register.html",
     "/admin-register": "admin-register.html",
     "/bank-soal": "bank-soal.html"

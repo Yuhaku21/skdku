@@ -616,6 +616,22 @@
             </form>
             <button class="button button-outline profile-logout-button" id="profile-logout-button" type="button">Keluar dari akun</button>
           </div>
+          <section class="bug-report-card" aria-labelledby="bug-report-title">
+            <div>
+              <span class="section-kicker">BANTU KAMI MENJADI LEBIH BAIK</span>
+              <h2 id="bug-report-title">Laporkan bug</h2>
+              <p class="muted">Ceritakan kendala yang kamu temukan dan lampirkan gambar jika ada.</p>
+            </div>
+            <form id="bug-report-form" class="bug-report-form">
+              <label for="bug-report-image">Gambar pendukung</label>
+              <input id="bug-report-image" name="image" type="file" accept="image/png,image/jpeg,image/webp" required />
+              <small class="muted">PNG, JPG, atau WebP. Maksimal 5 MB.</small>
+              <label for="bug-report-description">Ceritakan bug yang kamu temukan</label>
+              <textarea id="bug-report-description" name="description" rows="5" maxlength="3000" placeholder="Jelaskan langkah yang kamu lakukan dan kendala yang muncul..." required></textarea>
+              <p class="form-message" id="bug-report-message" role="status" aria-live="polite"></p>
+              <button class="button button-primary" id="bug-report-submit" type="submit">Kirim <span aria-hidden="true">→</span></button>
+            </form>
+          </section>
         </section>
 
         <section class="tiu-learning-view hidden" id="tiu-learning-view">
@@ -847,6 +863,16 @@
             <span class="rank-info-current hidden">Rank kamu</span>
           </article>
         </div>
+      </div>
+    </dialog>
+
+    <dialog class="bug-report-dialog" id="bug-report-dialog" aria-labelledby="bug-report-dialog-title" aria-describedby="bug-report-dialog-description">
+      <div class="bug-report-dialog-content">
+        <span class="bug-report-success-icon" aria-hidden="true">✓</span>
+        <span class="section-kicker">LAPORAN TERKIRIM</span>
+        <h2 id="bug-report-dialog-title">Laporan bug telah dikirim</h2>
+        <p class="muted" id="bug-report-dialog-description">Terima kasih atas laporannya.</p>
+        <button class="button button-primary button-wide" id="bug-report-dialog-close" type="button">Tutup</button>
       </div>
     </dialog>
 

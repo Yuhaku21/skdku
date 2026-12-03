@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#f5f7fb" />
+    <meta name="robots" content="noindex, nofollow" />
+    <link rel="icon" type="image/png" href="/favicon.png" />
+    <title>Laporan Bug — Ruang SKD</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <div class="app-shell">
+      <header class="topbar admin-topbar">
+        <a class="brand" href="/" aria-label="SKDKU beranda">
+          <img class="brand-logo" src="/logo_skd.png" alt="SKDKU" />
+        </a>
+        <div class="topbar-right admin-topbar-right">
+          <nav class="admin-navigation" aria-label="Navigasi admin">
+            <a href="/admin">Dashboard</a>
+            <a href="/admin-register">Admin Register</a>
+            <a href="/bank-soal">Bank Soal</a>
+            <a href="/admin-bug-reports" aria-current="page">Laporan Bug</a>
+          </nav>
+          <button class="button button-quiet" id="admin-logout-button" type="button">Keluar</button>
+        </div>
+      </header>
+      <main class="admin-bug-report-view">
+        <section class="admin-welcome-banner">
+          <div>
+            <span class="section-kicker">MASUKAN PENGGUNA</span>
+            <h1>Laporan Bug</h1>
+            <p class="muted">Laporan kendala yang dikirim oleh pengguna.</p>
+          </div>
+          <div class="welcome-icon" aria-hidden="true">!</div>
+        </section>
+        <p id="admin-bug-reports-message" class="form-message" aria-live="polite">Memuat laporan bug...</p>
+        <section id="admin-bug-reports-list" class="admin-bug-report-list" aria-label="Daftar laporan bug"></section>
+      </main>
+      <footer class="footer"><span>© 2026 Ruang SKD</span><span>Area pengelolaan admin.</span></footer>
+    </div>
+    <script src="/admin-bug-reports.js"></script>
+  </body>
+</html>

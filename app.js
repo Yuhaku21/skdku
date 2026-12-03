@@ -568,6 +568,96 @@ async function handleProfilePhotoChange(event) {
   }
 }
 
+function readBugReportImage(file) {
+  return new Promise((resolve, reject) => {
+    const image = new Image();
+    const objectUrl = URL.createObjectURL(file);
+    image.onload = () => {
+      URL.revokeObjectURL(objectUrl);
+      if (!image.naturalWidth || !image.naturalHeight
+        || image.naturalWidth > 8000 || image.naturalHeight > 8000) {
+        reject(new Error("Ukuran gambar tidak didukung."));
+        return;
+      }
+      const scale = Math.min(1, 1600 / Math.max(image.naturalWidth, image.naturalHeight));
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.max(1, Math.round(image.naturalWidth * scale));
+      canvas.height = Math.max(1, Math.round(image.naturalHeight * scale));
+      const context = canvas.getContext("2d");
+      if (!context) {
+        reject(new Error("Gambar tidak dapat diproses di browser ini."));
+        return;
+      }
+      context.drawImage(image, 0, 0, canvas.width, canvas.height);
+      const encode = async () => {
+        try {
+          for (const quality of [0.82, 0.68, 0.54, 0.4, 0.28]) {
+            const blob = await new Promise((resolveBlob) => canvas.toBlob(resolveBlob, "image/webp", quality));
+            if (blob && blob.type === "image/webp" && blob.size <= 120 * 1024) {
+              const reader = new FileReader();
+              reader.onload = () => resolve(reader.result);
+              reader.onerror = () => reject(new Error("Gambar tidak dapat dibaca."));
+              reader.readAsDataURL(blob);
+              return;
+            }
+          }
+          reject(new Error("Gambar terlalu besar setelah dikompres. Coba pilih gambar lain."));
+        } catch (error) {
+          reject(error);
+        }
+      };
+      encode();
+    };
+    image.onerror = () => {
+      URL.revokeObjectURL(objectUrl);
+      reject(new Error("File tersebut bukan gambar yang dapat dibuka."));
+    };
+    image.src = objectUrl;
+  });
+}
+
+async function submitBugReport(event) {
+  event.preventDefault();
+  const form = $("bug-report-form");
+  const imageInput = $("bug-report-image");
+  const file = imageInput.files && imageInput.files[0];
+  const description = $("bug-report-description").value.trim();
+  const message = $("bug-report-message");
+  const button = $("bug-report-submit");
+  message.classList.remove("success");
+  message.textContent = "";
+  if (!file || !["image/png", "image/jpeg", "image/webp"].includes(file.type) || file.size > 5 * 1024 * 1024) {
+    message.textContent = "Pilih gambar PNG, JPG, atau WebP dengan ukuran maksimal 5 MB.";
+    return;
+  }
+  if (!description || description.length > 3000) {
+    message.textContent = "Deskripsi wajib diisi dan maksimal 3000 karakter.";
+    return;
+  }
+  button.disabled = true;
+  message.textContent = "Mengirim laporan...";
+  try {
+    const image = await readBugReportImage(file);
+    const response = await fetch("/api/bug-reports", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ image, description })
+    });
+    const result = await readApiJson(response);
+    if (!response.ok || result.success !== true) {
+      throw new Error(result.error || "Laporan bug gagal dikirim.");
+    }
+    form.reset();
+    message.textContent = "";
+    $("bug-report-dialog").showModal();
+  } catch (error) {
+    console.error("Tidak dapat mengirim laporan bug:", error);
+    message.textContent = error.message || "Laporan bug gagal dikirim. Coba lagi.";
+  } finally {
+    button.disabled = false;
+  }
+}
+
 function syncHeader() {
   const email = currentUser();
   $("session-label").textContent = email ? `Hai, ${currentUserName()}` : "";
@@ -3110,6 +3200,11 @@ function initialize() {
   $("tiu-learning-content").addEventListener("click", handleTiuLearningAction);
   $("tiu-learning-back").addEventListener("click", returnToPracticeLevels);
   $("profile-form").addEventListener("submit", updateProfileName);
+  $("bug-report-form").addEventListener("submit", submitBugReport);
+  $("bug-report-dialog-close").addEventListener("click", () => $("bug-report-dialog").close());
+  $("bug-report-dialog").addEventListener("click", (event) => {
+    if (event.target === $("bug-report-dialog")) $("bug-report-dialog").close();
+  });
   $("attendance-checkin").addEventListener("click", submitDailyAttendance);
   $("profile-photo-button").addEventListener("click", () => $("profile-photo-input").click());
   $("profile-photo-input").addEventListener("change", handleProfilePhotoChange);
