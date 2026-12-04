@@ -942,14 +942,18 @@ async function renderRankXp() {
       Luminary: "bi-stars"
     };
     $("rank-xp-card").className = `rank-xp-card rank-${rankClass}`;
+    $("profile-rank-card").className = `rank-xp-card rank-${rankClass} profile-rank-card`;
     document.querySelectorAll(".rank-info-item").forEach((item) => {
       const isCurrentRank = item.dataset.rank === rank.name;
       item.classList.toggle("is-current", isCurrentRank);
       item.querySelector(".rank-info-current").classList.toggle("hidden", !isCurrentRank);
     });
     $("rank-xp-badge").innerHTML = `<i class="bi ${icons[rank.name]}" aria-hidden="true"></i>`;
+    $("profile-rank-badge").innerHTML = `<i class="bi ${icons[rank.name]}" aria-hidden="true"></i>`;
     $("rank-xp-title").innerHTML = `Rank <strong>${escapeHtml(rank.name)}</strong>`;
+    $("profile-rank-title").innerHTML = `Rank <strong>${escapeHtml(rank.name)}</strong>`;
     $("rank-xp-total").textContent = `Total XP: ${formatXp(result.totalXp)} XP`;
+    $("profile-rank-total").textContent = `Total EXP: ${formatXp(result.totalXp)} XP`;
     $("rank-xp-next-label").textContent = result.isMaxRank
       ? "MAX RANK · Luminary"
       : `Progress menuju ${nextRank.name}`;
@@ -966,10 +970,12 @@ async function renderRankXp() {
     if (requestId !== rankXpRequestId || email !== currentUser()) return;
     console.error("Tidak dapat memuat rank dan XP:", error);
     $("rank-xp-title").innerHTML = "Rank <strong>belum tersedia</strong>";
+    $("profile-rank-title").innerHTML = "Rank <strong>belum tersedia</strong>";
     $("rank-xp-total").textContent = error.message || "Rank dan XP tidak dapat dimuat.";
+    $("profile-rank-total").textContent = error.message || "Rank dan XP tidak dapat dimuat.";
     $("rank-xp-next-label").textContent = "Progres rank belum tersedia";
     $("rank-xp-progress-label").textContent = "— XP";
-    $("rank-xp-remaining").textContent = "Coba muat ulang dashboard.";
+    $("rank-xp-remaining").textContent = "Coba muat ulang halaman.";
     $("rank-xp-history").innerHTML = '<li class="empty-state">Riwayat XP belum dapat dimuat.</li>';
   }
 }
@@ -1315,6 +1321,7 @@ function showProfile() {
   $("profile-photo-message").textContent = "";
   $("profile-photo-message").classList.remove("success");
   renderProfilePhoto();
+  renderRankXp();
   syncHeader();
   showScreen("profile-view");
 }

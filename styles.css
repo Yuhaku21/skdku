@@ -1046,6 +1046,7 @@ form label { display: block; margin: 16px 0 8px; font-weight: 700; color: #4c586
 .analysis-topic-track span { display: block; height: 100%; border-radius: inherit; background: var(--violet); }
 .analysis-topic-item small { color: #929baa; font-size: 8px; line-height: 1.5; }
 .profile-settings-card { display: grid; max-width: 720px; gap: 22px; padding: 24px; border: 1px solid #ebedf2; border-radius: 17px; background: white; }
+.profile-rank-card { max-width: 720px; }
 .attendance-card { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 18px 24px; margin: 20px 0; padding: 22px 24px; border: 1px solid #f0dfc7; border-radius: 17px; background: linear-gradient(110deg, #fffaf2, #fff 72%); box-shadow: 0 8px 26px #17203308; }
 .attendance-heading { display: flex; align-items: center; gap: 14px; }
 .attendance-flame { display: grid; flex: 0 0 52px; width: 52px; height: 52px; place-items: center; border-radius: 16px; background: #fff0dc; color: #f08a19; font-size: 24px; }
