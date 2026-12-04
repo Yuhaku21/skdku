@@ -487,6 +487,7 @@ form label { display: block; margin: 16px 0 8px; font-weight: 700; color: #4c586
 .tiu-practice-heading { display: flex; align-items: center; justify-content: space-between; gap: 15px; margin-bottom: 12px; }
 .tiu-practice-heading h1 { margin-bottom: 0; }
 .tiu-question-card { position: relative; }
+.tiu-question-card > .question-bookmark-button { align-self: flex-start; margin: 0 0 14px; }
 .tiu-question-count { position: absolute; top: 31px; right: 30px; color: #9ca4b1; font-size: 9px; font-weight: 700; letter-spacing: .8px; }
 .tiu-question-card h2 { max-width: 690px; margin: 15px 95px 22px 0; font: 700 19px/1.55 "Manrope", sans-serif; }
 .tiu-question-navigation { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 23px; }
@@ -637,6 +638,14 @@ form label { display: block; margin: 16px 0 8px; font-weight: 700; color: #4c586
 .quiz-layout { display: grid; grid-template-columns: minmax(0, 1fr) 275px; gap: 20px; align-items: start; }
 .question-panel, .question-nav-panel { background: var(--paper); border: 1px solid var(--line); border-radius: 15px; }
 .question-panel { min-height: 447px; padding: 32px 38px 23px; display: flex; flex-direction: column; }
+.question-meta-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.question-bookmark-button { display: inline-flex; align-items: center; gap: 6px; padding: 7px 10px; border: 1px solid var(--line); border-radius: 9px; background: var(--paper); color: #707b8d; font-size: 10px; font-weight: 700; white-space: nowrap; }
+.question-bookmark-button:hover, .question-bookmark-button.is-bookmarked { border-color: #c9c4fa; background: var(--violet-pale); color: var(--violet); }
+.review-bookmark-button { margin-top: 13px; }
+.saved-question-remove { padding: 6px 9px; font-size: 9px; }
+.saved-question-options { display: grid; gap: 8px; margin: 12px 0 0; padding: 0; list-style: none; }
+.saved-question-options li { display: flex; align-items: center; gap: 10px; padding: 9px 11px; border: 1px solid var(--line); border-radius: 9px; color: var(--ink); font-size: 11px; line-height: 1.5; }
+.saved-question-options .figural-svg, .saved-question-options .figural-image { max-width: 180px; }
 .question-category { color: #9489e9; font-size: 9px; letter-spacing: 1.15px; font-weight: 700; }
 .question-panel h1 { max-width: 650px; margin: 15px 0 22px; font: 700 20px/1.55 "Manrope", sans-serif; letter-spacing: -.35px; }
 .question-figure { margin: -8px 0 20px; padding: 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--canvas); overflow-x: auto; }
@@ -1094,7 +1103,7 @@ form label { display: block; margin: 16px 0 8px; font-weight: 700; color: #4c586
 .bug-report-dialog h2 { margin: 0; font: 800 20px "Manrope", sans-serif; }
 .bug-report-dialog p { margin: 0 0 8px; }
 .bug-report-dialog .button { width: 100%; }
-.user-bottom-nav { position: fixed; z-index: 40; right: auto; bottom: max(12px, env(safe-area-inset-bottom)); left: 50%; display: grid; width: min(620px, calc(100vw - 32px)); grid-template-columns: repeat(5, minmax(0, 1fr)); padding: 7px; border: 1px solid #e6e8f0; border-radius: 18px; background: #fffffff2; box-shadow: 0 8px 32px #17203320; transform: translateX(-50%); backdrop-filter: blur(14px); }
+.user-bottom-nav { position: fixed; z-index: 40; right: auto; bottom: max(12px, env(safe-area-inset-bottom)); left: 50%; display: grid; width: min(620px, calc(100vw - 32px)); grid-template-columns: repeat(6, minmax(0, 1fr)); padding: 7px; border: 1px solid #e6e8f0; border-radius: 18px; background: #fffffff2; box-shadow: 0 8px 32px #17203320; transform: translateX(-50%); backdrop-filter: blur(14px); }
 .user-bottom-nav button { display: grid; justify-items: center; gap: 3px; min-height: 49px; padding: 4px; border: 0; border-radius: 12px; background: transparent; color: #7d8798; transition: background .16s ease, color .16s ease; }
 .user-bottom-nav button:not([aria-current="page"]):hover { background: #f7f6ff; color: var(--violet); }
 .user-bottom-nav .nav-icon { display: grid; width: 25px; height: 22px; place-items: center; line-height: 1; }

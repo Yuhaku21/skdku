@@ -725,7 +725,12 @@
           </nav>
           <div class="quiz-layout">
             <div class="question-panel">
-              <div class="question-category" id="question-category">PENALARAN NUMERIK</div>
+              <div class="question-meta-row">
+                <div class="question-category" id="question-category">PENALARAN NUMERIK</div>
+                <button class="question-bookmark-button" id="question-bookmark-button" type="button" aria-pressed="false" aria-label="Tandai soal untuk nanti">
+                  <i class="bi bi-bookmark-plus" aria-hidden="true"></i> Tandai soal
+                </button>
+              </div>
               <h1 id="question-text"></h1>
               <div class="question-figure hidden" id="question-figure"></div>
               <div class="answer-list" id="answer-list"></div>
@@ -741,6 +746,26 @@
               <div class="nav-legend"><span><i class="legend-dot answered"></i>Terjawab</span><span><i class="legend-dot current"></i>Saat ini</span><span><i class="legend-dot"></i>Belum</span></div>
               <div class="nav-reminder">Pastikan semua nomor terjawab sebelum waktu berakhir.</div>
             </aside>
+          </div>
+        </section>
+
+        <section class="saved-questions-view hidden" id="saved-questions-view">
+          <div class="page-heading">
+            <span class="section-kicker">KOLEKSI PRIBADI</span>
+            <h1>Soal Tersimpan</h1>
+            <p class="muted" id="saved-question-count">0 soal tersimpan</p>
+          </div>
+          <section class="analysis-locked hidden" id="saved-questions-expired-gate" aria-labelledby="saved-questions-expired-title">
+            <span class="analysis-lock-icon" aria-hidden="true"><i class="bi bi-lock-fill"></i></span>
+            <span class="section-kicker">MASA STARTER BERAKHIR</span>
+            <h2 id="saved-questions-expired-title">Koleksi soal terkunci</h2>
+            <p>Upgrade akun untuk membuka kembali soal-soal yang kamu tandai.</p>
+            <button class="button button-primary upgrade-account-button" type="button">Upgrade akun <span aria-hidden="true">→</span></button>
+          </section>
+          <div id="saved-questions-content">
+            <div class="review-list" id="saved-question-list">
+              <p class="empty-state">Belum ada soal tersimpan.</p>
+            </div>
           </div>
         </section>
 
@@ -779,8 +804,9 @@
       <nav class="user-bottom-nav hidden" id="user-bottom-nav" aria-label="Navigasi akun">
         <button type="button" data-nav-screen="dashboard-view"><span class="nav-icon" aria-hidden="true"><i class="bi bi-house-door-fill"></i></span><small>Beranda</small></button>
         <button type="button" data-nav-screen="practice-view"><span class="nav-icon" aria-hidden="true"><i class="bi bi-journal-bookmark-fill"></i></span><small>Latihan</small></button>
-        <button type="button" data-nav-screen="simulation-view"><span class="nav-icon" aria-hidden="true"><i class="bi bi-clipboard2-check-fill"></i></span><small>Simulasi CAT</small></button>
+        <button type="button" data-nav-screen="simulation-view"><span class="nav-icon" aria-hidden="true"><i class="bi bi-clipboard2-check-fill"></i></span><small>CAT</small></button>
         <button type="button" data-nav-screen="analysis-view"><span class="nav-icon" aria-hidden="true"><i class="bi bi-graph-up-arrow"></i></span><small>Analisis</small></button>
+        <button type="button" data-nav-screen="saved-questions-view"><span class="nav-icon" aria-hidden="true"><i class="bi bi-bookmark-star-fill"></i></span><small>Tersimpan</small></button>
         <button type="button" data-nav-screen="profile-view"><span class="nav-icon" aria-hidden="true"><i class="bi bi-person-circle"></i></span><small>Profil</small></button>
       </nav>
       <footer class="footer"><span>© 2026 Ruang SKD</span><span>Belajar konsisten, selangkah demi selangkah.</span></footer>

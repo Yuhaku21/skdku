@@ -3,6 +3,7 @@ const STORAGE = {
   currentName: "ruangskd.currentName",
   currentValidity: "ruangskd.currentValidity",
   currentExpiresAt: "ruangskd.currentExpiresAt",
+  savedQuestions: "ruangskd.savedQuestions.v1",
   profilePhotoId: "ruangskd.profilePhotoId",
   starterWelcomeDismissed: "ruangskd.starterWelcomeDismissed",
   completedTests: "ruangskd.completedTests",
@@ -159,7 +160,7 @@ const PACKAGES = {
     ]
   }
 };
-const screens = ["landing-view", "auth-view", "starter-auth-view", "dashboard-view", "simulation-view", "practice-view", "analysis-view", "profile-view", "reviews-view", "quiz-view", "result-view", "tiu-learning-view"];
+const screens = ["landing-view", "auth-view", "starter-auth-view", "dashboard-view", "simulation-view", "practice-view", "analysis-view", "saved-questions-view", "profile-view", "reviews-view", "quiz-view", "result-view", "tiu-learning-view"];
 
 let selectedTest = "TIU";
 let selectedDifficulty = null;
@@ -305,7 +306,7 @@ function showScreen(screenId) {
   closeMobileMenu();
   $("landing-nav").classList.toggle("hidden", screenId !== "landing-view" || Boolean(currentUser()));
   $("mobile-menu-toggle").classList.toggle("hidden", screenId !== "landing-view" || Boolean(currentUser()));
-  const navScreens = ["dashboard-view", "practice-view", "simulation-view", "analysis-view", "profile-view"];
+  const navScreens = ["dashboard-view", "practice-view", "simulation-view", "analysis-view", "saved-questions-view", "profile-view"];
   const showUserNavigation = Boolean(currentUser()) && navScreens.includes(screenId);
   $("user-bottom-nav").classList.toggle("hidden", !showUserNavigation);
   document.body.classList.toggle("has-user-bottom-nav", showUserNavigation);
@@ -314,6 +315,153 @@ function showScreen(screenId) {
     else button.removeAttribute("aria-current");
   });
   screens.forEach((id) => $(id).classList.toggle("hidden", id !== screenId));
+}
+
+function savedQuestionEntries(email = currentUser()) {
+  const stored = readStored(STORAGE.savedQuestions, {});
+  const savedByUser = stored && typeof stored === "object" && !Array.isArray(stored) ? stored : {};
+  const entries = savedByUser[email];
+  return Array.isArray(entries)
+    ? entries.filter((entry) => entry && typeof entry.key === "string"
+      && entry.question && typeof entry.question.question === "string"
+      && Array.isArray(entry.question.options))
+    : [];
+}
+
+function getQuestionBookmarkKey(question, test) {
+  if (!question || typeof question.id !== "string" || !question.id || typeof test !== "string" || !test) {
+    return null;
+  }
+  return `${test}:${question.id}`;
+}
+
+function getQuestionBookmarkSource(question, fallbackTest, catSimulation) {
+  const test = question.test || fallbackTest;
+  return catSimulation ? `CAT:${test}` : test;
+}
+
+function isQuestionBookmarked(question, test) {
+  const key = getQuestionBookmarkKey(question, test);
+  return key !== null && savedQuestionEntries().some((entry) => entry.key === key);
+}
+
+function updateQuestionBookmarkButton(button, question, test) {
+  const bookmarked = isQuestionBookmarked(question, test);
+  button.classList.toggle("is-bookmarked", bookmarked);
+  button.setAttribute("aria-pressed", String(bookmarked));
+  button.setAttribute("aria-label", bookmarked ? "Hapus penanda soal" : "Tandai soal untuk nanti");
+  button.innerHTML = bookmarked
+    ? '<i class="bi bi-bookmark-star-fill" aria-hidden="true"></i> Tersimpan'
+    : '<i class="bi bi-bookmark-plus" aria-hidden="true"></i> Tandai soal';
+}
+
+function toggleQuestionBookmark(question, test, button) {
+  const email = currentUser();
+  const key = getQuestionBookmarkKey(question, test);
+  if (!email || key === null) {
+    showToast("Soal tidak dapat ditandai saat ini.");
+    return;
+  }
+  const stored = readStored(STORAGE.savedQuestions, {});
+  const savedByUser = stored && typeof stored === "object" && !Array.isArray(stored) ? stored : {};
+  const entries = savedQuestionEntries(email);
+  const existingIndex = entries.findIndex((entry) => entry.key === key);
+  const bookmarked = existingIndex < 0;
+  if (bookmarked) {
+    entries.unshift({
+      key,
+      test,
+      question: { ...question, test },
+      savedAt: new Date().toISOString()
+    });
+  } else {
+    entries.splice(existingIndex, 1);
+  }
+  savedByUser[email] = entries;
+  try {
+    writeStored(STORAGE.savedQuestions, savedByUser);
+  } catch (error) {
+    console.error("Tidak dapat menyimpan penanda soal:", error);
+    showToast("Penanda soal tidak dapat disimpan. Periksa ruang penyimpanan browser.");
+    return;
+  }
+  updateQuestionBookmarkButton(button, question, test);
+  if (!$("saved-questions-view").classList.contains("hidden")) renderSavedQuestions();
+}
+
+function removeSavedQuestion(key) {
+  const email = currentUser();
+  const entries = savedQuestionEntries(email).filter((entry) => entry.key !== key);
+  const stored = readStored(STORAGE.savedQuestions, {});
+  const savedByUser = stored && typeof stored === "object" && !Array.isArray(stored) ? stored : {};
+  savedByUser[email] = entries;
+  try {
+    writeStored(STORAGE.savedQuestions, savedByUser);
+  } catch (error) {
+    console.error("Tidak dapat menghapus penanda soal:", error);
+    showToast("Penanda soal tidak dapat dihapus saat ini.");
+    return;
+  }
+  renderSavedQuestions();
+}
+
+function renderSavedQuestions() {
+  const entries = savedQuestionEntries();
+  $("saved-question-count").textContent = `${entries.length} soal tersimpan`;
+  const list = $("saved-question-list");
+  if (!entries.length) {
+    list.innerHTML = '<p class="empty-state">Belum ada soal tersimpan. Tandai soal saat mengerjakan atau meninjau hasil.</p>';
+    return;
+  }
+  list.innerHTML = entries.map((entry, index) => {
+    const question = entry.question;
+    const storedTest = entry.test || question.test || "Soal";
+    const test = storedTest.startsWith("CAT:")
+      ? `Simulasi CAT · ${storedTest.slice(4)}`
+      : storedTest.startsWith("MATERI:")
+        ? `Materi ${storedTest.slice(7)}`
+        : storedTest;
+    const questionFigure = question.questionImage
+      ? `<div class="review-figure">${renderQuestionImageMarkup(question.questionImage, "Gambar soal tersimpan", "figural-image review-figural-image")}</div>`
+      : question.figureSequence
+        ? `<div class="review-figure">${renderFigureMarkup(question.figureSequence, "Urutan gambar soal tersimpan", true)}</div>`
+        : "";
+    const options = question.options.map((option, optionIndex) => {
+      const letter = LETTERS[optionIndex] || optionIndex + 1;
+      const optionImage = Array.isArray(question.optionImages) ? question.optionImages[optionIndex] : null;
+      const content = optionImage
+        ? renderQuestionImageMarkup(optionImage, `Gambar opsi ${letter}`, "figural-image review-figural-image")
+        : question.figureOptions
+          ? renderFigureMarkup(question.figureOptions[optionIndex], `Gambar opsi ${letter}`)
+          : escapeHtml(option);
+      return `<li><span class="answer-letter">${letter}</span><span>${content}</span></li>`;
+    }).join("");
+    return `
+      <article class="review-card saved-question-card">
+        <div class="review-heading">
+          <strong>${escapeHtml(test)} · ${escapeHtml(question.category || "Soal tersimpan")}</strong>
+          <button class="button button-outline saved-question-remove" type="button" data-remove-saved-question="${escapeHtml(entry.key)}" aria-label="Hapus soal tersimpan ${index + 1}">Hapus</button>
+        </div>
+        <p class="review-question">${escapeHtml(question.question)}</p>
+        ${questionFigure}
+        <ol class="saved-question-options">${options}</ol>
+      </article>
+    `;
+  }).join("");
+  list.querySelectorAll("[data-remove-saved-question]").forEach((button) => {
+    button.addEventListener("click", () => removeSavedQuestion(button.dataset.removeSavedQuestion));
+  });
+}
+
+function showSavedQuestions() {
+  if (!currentUser()) {
+    showLogin();
+    return;
+  }
+  $("saved-questions-expired-gate").classList.toggle("hidden", !isStarterExpired());
+  $("saved-questions-content").classList.toggle("hidden", isStarterExpired());
+  if (!isStarterExpired()) renderSavedQuestions();
+  showScreen("saved-questions-view");
 }
 
 function currentUser() {
@@ -1528,8 +1676,14 @@ async function openLearningLevel(subject, levelId) {
       || (subject === "TIU" && questions.length !== 10)) {
       throw new Error(`Materi Level ${levelId} ${subject} tidak lengkap. Silakan coba lagi nanti.`);
     }
-    activeLearningLevel = { ...level, questions, subject };
-    activeLearningQuestions = questions;
+    const questionsWithIds = questions.map((question, index) => ({
+      ...question,
+      id: typeof question.id === "string" && question.id
+        ? question.id
+        : `level-${levelId}-question-${index + 1}`
+    }));
+    activeLearningLevel = { ...level, questions: questionsWithIds, subject };
+    activeLearningQuestions = questionsWithIds;
     learningStage = "lesson";
     $("tiu-learning-heading").textContent = `KELAS ${subject} · ${course.name.toUpperCase()}`;
     renderLearning();
@@ -1558,6 +1712,8 @@ function renderLearning() {
   }
   if (learningStage === "quiz") {
     const question = activeLearningQuestions[activeLearningQuestion];
+    const bookmarkSource = `MATERI:${activeLearningLevel.subject}`;
+    const bookmarked = isQuestionBookmarked(question, bookmarkSource);
     content.innerHTML = `
       <div class="tiu-practice-heading"><div><span class="section-kicker">${escapeHtml(activeLearningLevel.subject)} · ${escapeHtml(activeLearningLevel.title)}</span><h1>Latihan ${escapeHtml(activeLearningLevel.title)}</h1></div><span class="pill">Tanpa batas waktu</span></div>
       <div class="progress-track"><div class="progress-fill" style="width:${((activeLearningQuestion + 1) / questionCount) * 100}%"></div></div>
@@ -1565,6 +1721,7 @@ function renderLearning() {
         <div class="question-category">${escapeHtml(question.category)}</div>
         <span class="tiu-question-count">SOAL ${String(activeLearningQuestion + 1).padStart(2, "0")} / ${questionCount}</span>
         <h2>${escapeHtml(question.question)}</h2>
+        <button class="question-bookmark-button ${bookmarked ? "is-bookmarked" : ""}" type="button" data-learning-bookmark aria-pressed="${bookmarked}" aria-label="${bookmarked ? "Hapus penanda soal" : "Tandai soal untuk nanti"}">${bookmarked ? '<i class="bi bi-bookmark-star-fill" aria-hidden="true"></i> Tersimpan' : '<i class="bi bi-bookmark-plus" aria-hidden="true"></i> Tandai soal'}</button>
         <div class="answer-list">${question.options.map((option, index) => `
           <button class="answer-option ${activeLearningAnswers[activeLearningQuestion] === index ? "selected" : ""}" type="button" data-tiu-answer="${index}">
             <span class="answer-letter">${LETTERS[index] || index + 1}</span><span>${escapeHtml(option)}</span>
@@ -1603,6 +1760,8 @@ function renderLearning() {
       <div class="section-heading compact"><div><span class="section-kicker">KUNCI & PEMBAHASAN</span><h2>Koreksi jawabanmu</h2></div><span class="pill">${questionCount - correct} perlu dipelajari</span></div>
       <div class="review-list">${activeLearningQuestions.map((question, index) => {
         const isCorrect = activeLearningAnswers[index] === question.answer;
+        const bookmarkSource = `MATERI:${activeLearningLevel.subject}`;
+        const bookmarked = isQuestionBookmarked(question, bookmarkSource);
         const yourAnswer = activeLearningAnswers[index] === null ? "Belum dijawab" : `${LETTERS[activeLearningAnswers[index]] || activeLearningAnswers[index] + 1}. ${question.options[activeLearningAnswers[index]]}`;
         const keyAnswer = `${LETTERS[question.answer] || question.answer + 1}. ${question.options[question.answer]}`;
         return `
@@ -1611,6 +1770,7 @@ function renderLearning() {
             <p class="review-question">${escapeHtml(question.question)}</p>
             <div class="review-answer"><span>Jawabanmu: <strong>${escapeHtml(yourAnswer)}</strong></span><span>Kunci jawaban: <strong>${escapeHtml(keyAnswer)}</strong></span></div>
             ${!isCorrect ? `<div class="review-explanation"><strong>Pembahasan:</strong> ${escapeHtml(question.explanation)}</div>` : ""}
+            <button class="question-bookmark-button review-bookmark-button ${bookmarked ? "is-bookmarked" : ""}" type="button" data-learning-review-bookmark="${index}" aria-pressed="${bookmarked}" aria-label="${bookmarked ? "Hapus penanda soal" : "Tandai soal untuk nanti"}">${bookmarked ? '<i class="bi bi-bookmark-star-fill" aria-hidden="true"></i> Tersimpan' : '<i class="bi bi-bookmark-plus" aria-hidden="true"></i> Tandai soal'}</button>
           </article>
         `;
       }).join("")}</div>
@@ -1688,6 +1848,22 @@ function finishTiuLearningPractice() {
 }
 
 function handleTiuLearningAction(event) {
+  const bookmarkButton = event.target.closest("[data-learning-bookmark]");
+  if (bookmarkButton) {
+    const question = activeLearningQuestions[activeLearningQuestion];
+    if (question) {
+      toggleQuestionBookmark(question, `MATERI:${activeLearningLevel.subject}`, bookmarkButton);
+    }
+    return;
+  }
+  const reviewBookmarkButton = event.target.closest("[data-learning-review-bookmark]");
+  if (reviewBookmarkButton) {
+    const question = activeLearningQuestions[Number(reviewBookmarkButton.dataset.learningReviewBookmark)];
+    if (question) {
+      toggleQuestionBookmark(question, `MATERI:${activeLearningLevel.subject}`, reviewBookmarkButton);
+    }
+    return;
+  }
   const answerButton = event.target.closest("[data-tiu-answer]");
   if (answerButton) {
     activeLearningAnswers[activeLearningQuestion] = Number(answerButton.dataset.tiuAnswer);
@@ -2680,6 +2856,7 @@ function navigateToCatSection(test) {
 
 function renderQuestion() {
   const question = sessionQuestions[currentQuestion];
+  const questionTest = getQuestionBookmarkSource(question, selectedTest, isCatSimulation);
   $("quiz-test").textContent = isCatSimulation
     ? "SIMULASI CAT"
     : `${selectedTest}${selectedDifficulty ? ` · ${selectedDifficulty.toUpperCase()}` : ""}`;
@@ -2688,6 +2865,7 @@ function renderQuestion() {
   $("question-category").textContent = isCatSimulation
     ? `${question.test} · ${question.category.toUpperCase()}`
     : question.category.toUpperCase();
+  updateQuestionBookmarkButton($("question-bookmark-button"), question, questionTest);
   $("question-text").textContent = question.question;
   const figure = $("question-figure");
   figure.innerHTML = question.questionImage
@@ -3018,6 +3196,7 @@ async function finishQuiz(expired = false) {
   $("review-upgrade-available").classList.toggle("hidden", !isStarter || !answerKeysUnlocked);
   review.innerHTML = isStarter && !answerKeysUnlocked ? "" : completedQuestions.map((question, index) => {
     const answer = completedAnswers[index];
+    const questionTest = getQuestionBookmarkSource(question, selectedTest, isCatSimulation);
     const isCorrect = answer === question.answer;
     const tkpPoints = isCatSimulation && question.test === "TKP"
       ? answer === null ? 0 : isCorrect ? 5 : 1
@@ -3048,6 +3227,7 @@ async function finishQuiz(expired = false) {
       : question.figureOptions
         ? `<div class="review-figure">${renderFigureMarkup(question.figureOptions[question.answer], "Gambar kunci jawaban")}</div>`
         : "";
+    const bookmarked = isQuestionBookmarked(question, questionTest);
     return `
       <article class="review-card ${reviewClass}">
         <div class="review-heading"><strong>SOAL ${String(index + 1).padStart(2, "0")} · ${escapeHtml(question.test || selectedTest)} · ${escapeHtml(question.category)}</strong><span class="review-status">${status}</span></div>
@@ -3055,9 +3235,20 @@ async function finishQuiz(expired = false) {
         ${questionFigure}
         <div class="review-answer"><span>Jawabanmu: <strong>${escapeHtml(yourAnswer)}</strong>${answerFigure}</span>${!isCorrect || (isStarter && answerKeysUnlocked) ? `<span>Kunci jawaban: <strong>${escapeHtml(keyAnswer)}</strong>${keyFigure}</span>` : ""}</div>
         ${!isCorrect ? `<div class="review-explanation"><strong>Cara menjawab:</strong> ${escapeHtml(question.explanation)}</div>` : ""}
+        <button class="question-bookmark-button review-bookmark-button ${bookmarked ? "is-bookmarked" : ""}" type="button" data-review-bookmark-index="${index}" aria-pressed="${bookmarked}" aria-label="${bookmarked ? "Hapus penanda soal" : "Tandai soal untuk nanti"}">${bookmarked ? '<i class="bi bi-bookmark-star-fill" aria-hidden="true"></i> Tersimpan' : '<i class="bi bi-bookmark-plus" aria-hidden="true"></i> Tandai soal'}</button>
       </article>
     `;
   }).join("");
+  review.querySelectorAll("[data-review-bookmark-index]").forEach((button) => {
+    const question = completedQuestions[Number(button.dataset.reviewBookmarkIndex)];
+    if (!question) return;
+    button.addEventListener("click", () =>
+      toggleQuestionBookmark(
+        question,
+        getQuestionBookmarkSource(question, selectedTest, isCatSimulation),
+        button
+      ));
+  });
   showScreen("result-view");
   $("leaderboard-submit-message").classList.remove("success");
   if (grade) {
@@ -3219,6 +3410,16 @@ function initialize() {
     });
   });
   $("start-button").addEventListener("click", beginQuiz);
+  $("question-bookmark-button").addEventListener("click", () => {
+    const question = sessionQuestions[currentQuestion];
+    if (question) {
+      toggleQuestionBookmark(
+        question,
+        getQuestionBookmarkSource(question, selectedTest, isCatSimulation),
+        $("question-bookmark-button")
+      );
+    }
+  });
   $("cat-simulation-start").addEventListener("click", beginCatSimulation);
   $("profile-menu-toggle").addEventListener("click", toggleProfileMenu);
   $("profile-menu-open-profile").addEventListener("click", () => {
@@ -3233,6 +3434,7 @@ function initialize() {
       "practice-view": showPractice,
       "simulation-view": showSimulation,
       "analysis-view": showAnalysis,
+      "saved-questions-view": showSavedQuestions,
       "profile-view": showProfile
     };
     if (actions[button.dataset.navScreen]) actions[button.dataset.navScreen]();
