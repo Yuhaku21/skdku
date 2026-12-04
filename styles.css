@@ -736,7 +736,6 @@ form label { display: block; margin: 16px 0 8px; font-weight: 700; color: #4c586
   .admin-users-filters { width: 100%; }
   .dashboard-view { padding: 39px 0 48px; }
   .dashboard-grid { grid-template-columns: 1fr; }
-  .home-rank-grid { grid-template-columns: 1fr; }
   .cat-result-breakdown { grid-template-columns: 1fr; }
   .victory-tiu-section { padding: 19px 16px; }
   .tiu-learning-view { padding: 19px 0 40px; }
@@ -1103,6 +1102,7 @@ form label { display: block; margin: 16px 0 8px; font-weight: 700; color: #4c586
 .user-bottom-nav button > small { font-size: 8px; font-weight: 700; white-space: nowrap; }
 .user-bottom-nav button[aria-current="page"] { background: var(--violet-pale); color: var(--violet); }
 @media (max-width: 800px) {
+  .home-rank-grid { grid-template-columns: 1fr; }
   .attendance-card { grid-template-columns: 1fr; gap: 15px; padding: 18px; }
   .attendance-week { gap: 4px; }
   .attendance-day-mark { width: 29px; height: 29px; }
