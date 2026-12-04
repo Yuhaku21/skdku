@@ -33,6 +33,48 @@ const APPEND_QUESTIONS_SCRIPT = [
   "for field, image in pairs(images) do redis.call('HSET', KEYS[2], field, image) end",
   "return #incoming"
 ].join("\n");
+const APPEND_FIGURAL_TO_BOTH_SCRIPT = [
+  "local incoming = cjson.decode(ARGV[2])",
+  "local images = cjson.decode(ARGV[3])",
+  "local updates = {}",
+  "local function sameArray(left, right)",
+  "  if type(left) ~= 'table' or type(right) ~= 'table' or #left ~= #right then return false end",
+  "  for index, value in ipairs(left) do if value ~= right[index] then return false end end",
+  "  return true",
+  "end",
+  "local function sameQuestion(left, right)",
+  "  return left.id == right.id and left.category == right.category",
+  "    and left.difficulty == right.difficulty and left.question == right.question",
+  "    and left.answer == right.answer and left.explanation == right.explanation",
+  "    and sameArray(left.options, right.options)",
+  "    and left.questionImage == right.questionImage",
+  "    and sameArray(left.optionImages, right.optionImages)",
+  "end",
+  "for _, keyIndex in ipairs({1, 3}) do",
+  "  local existingJson = redis.call('HGET', KEYS[keyIndex], ARGV[1])",
+  "  local existing = existingJson and cjson.decode(existingJson) or {}",
+  "  local found = false",
+  "  for _, savedQuestion in ipairs(existing) do",
+  "    if savedQuestion.id == incoming[1].id then",
+  "      if not sameQuestion(savedQuestion, incoming[1]) then return -2 end",
+  "      for field, image in pairs(images) do",
+  "        if redis.call('HGET', KEYS[keyIndex + 1], field) ~= image then return -2 end",
+  "      end",
+  "      found = true",
+  "      break",
+  "    end",
+  "  end",
+  "  if not found then",
+  "    for _, question in ipairs(incoming) do table.insert(existing, question) end",
+  "    updates[keyIndex] = cjson.encode(existing)",
+  "  end",
+  "end",
+  "for keyIndex, questionsJson in pairs(updates) do",
+  "  redis.call('HSET', KEYS[keyIndex], ARGV[1], questionsJson)",
+  "  for field, image in pairs(images) do redis.call('HSET', KEYS[keyIndex + 1], field, image) end",
+  "end",
+  "return #incoming"
+].join("\n");
 
 function inputError(message, statusCode = 400) {
   const error = new Error(message);
@@ -83,24 +125,20 @@ function validateQuestion(question, subject, collection) {
       throw inputError(`Data gambar soal ${question.id} tidak valid.`);
     }
     if (subject !== "TIU") throw inputError("Soal figural hanya dapat dimasukkan ke kategori TIU.");
-    if (collection === "cat") throw inputError("Soal figural tidak dapat dimasukkan ke bank Simulasi CAT.");
     normalized.figureSequence = sequence;
     normalized.figureOptions = options;
   }
   if (question.questionImage !== undefined || question.optionImages !== undefined) {
-    if (subject !== "TIU" || collection !== "tryout"
+    if (subject !== "TIU"
       || question.category !== "PENALARAN FIGURAL"
       || question.questionImage !== true
       || !Array.isArray(question.optionImages)
       || question.optionImages.length !== question.options.length
       || question.optionImages.some((hasImage) => hasImage !== true)) {
-      throw inputError("Gambar hanya didukung untuk soal TIU figural reguler dengan satu gambar soal dan gambar pada setiap opsi.");
+      throw inputError("Gambar hanya didukung untuk soal TIU figural dengan satu gambar soal dan gambar pada setiap opsi.");
     }
     normalized.questionImage = true;
     normalized.optionImages = question.optionImages;
-  }
-  if (collection === "cat" && subject === "TIU" && question.category === "PENALARAN FIGURAL") {
-    throw inputError("Soal figural tidak dapat dimasukkan ke bank Simulasi CAT.");
   }
   return normalized;
 }
@@ -163,6 +201,27 @@ async function saveQuestions(collection, subject, questions, images = {}) {
   }
   if (Number(storedCount) !== questions.length) {
     throw new Error("Jumlah soal yang tersimpan tidak sesuai dengan file impor.");
+  }
+}
+
+async function saveFiguralQuestionToBothBanks(question, images) {
+  const storedCount = await redisCommand([
+    "EVAL",
+    APPEND_FIGURAL_TO_BOTH_SCRIPT,
+    4,
+    QUESTION_BANK_KEYS.tryout,
+    QUESTION_IMAGE_KEYS.tryout,
+    QUESTION_BANK_KEYS.cat,
+    QUESTION_IMAGE_KEYS.cat,
+    "TIU",
+    JSON.stringify([question]),
+    JSON.stringify(images)
+  ]);
+  if (Number(storedCount) === -2) {
+    throw inputError(`ID soal ${question.id} sudah digunakan dengan isi atau gambar yang berbeda.`, 409);
+  }
+  if (Number(storedCount) !== 1) {
+    throw new Error("Jumlah soal figural yang tersimpan tidak sesuai.");
   }
 }
 
@@ -230,11 +289,12 @@ async function importFiguralQuestion(request, response, session) {
   if (!isRecord(payload) || Buffer.byteLength(JSON.stringify(payload), "utf8") > MAX_FIGURAL_BODY_BYTES) {
     throw inputError("Data soal figural tidak valid atau terlalu besar.");
   }
-  if (payload.collection !== "tryout" || payload.subject !== "TIU"
+  if ((payload.collection !== "both"
+    && !Object.prototype.hasOwnProperty.call(QUESTION_BANK_KEYS, payload.collection)) || payload.subject !== "TIU"
     || !isRecord(payload.question) || !isRecord(payload.images)
     || !Array.isArray(payload.images.options)
     || payload.images.options.length !== FIGURAL_QUESTION_COUNT) {
-    throw inputError("Soal gambar hanya dapat ditambahkan ke bank TIU tryout reguler dengan lima gambar opsi.");
+    throw inputError("Soal gambar hanya dapat ditambahkan ke bank TIU dengan lima gambar opsi.");
   }
   const imageFields = {};
   imageFields[`TIU:${payload.question.id}:question`] = validateImage(payload.images.question, "soal");
@@ -249,11 +309,17 @@ async function importFiguralQuestion(request, response, session) {
     questionImage: true,
     optionImages: Array(FIGURAL_QUESTION_COUNT).fill(true)
   };
-  const normalizedQuestion = validateQuestion(question, "TIU", "tryout");
-  await saveQuestions("tryout", "TIU", [normalizedQuestion], imageFields);
+  const collection = payload.collection;
+  const validationCollection = collection === "both" ? "tryout" : collection;
+  const normalizedQuestion = validateQuestion(question, "TIU", validationCollection);
+  if (collection === "both") {
+    await saveFiguralQuestionToBothBanks(normalizedQuestion, imageFields);
+  } else {
+    await saveQuestions(collection, "TIU", [normalizedQuestion], imageFields);
+  }
   sendJson(response, 201, {
     success: true,
-    collection: "tryout",
+    collection,
     subject: "TIU",
     importedCount: 1
   });

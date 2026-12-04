@@ -353,7 +353,7 @@ async function importFiguralQuestion(event) {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         action: "import-figural",
-        collection: "tryout",
+        collection: $("figural-question-collection").value,
         subject: "TIU",
         question: {
           id: $("figural-question-id").value.trim(),
@@ -366,11 +366,16 @@ async function importFiguralQuestion(event) {
         images: { question: questionImage, options: optionImages }
       })
     }));
-    message.textContent = "Soal figural dan keenam gambarnya berhasil disimpan ke bank TIU reguler.";
+    const collection = result.collection;
+    const destination = collection === "both"
+      ? "tryout reguler dan Simulasi CAT"
+      : collection === "cat" ? "Simulasi CAT" : "tryout reguler";
+    message.textContent = `Soal figural dan keenam gambarnya berhasil disimpan ke bank TIU ${destination}.`;
     message.classList.add("success");
     $("figural-question-form").reset();
     clearFiguralPreviews();
-    $("bank-collection").value = "tryout";
+    $("figural-question-collection").value = collection;
+    $("bank-collection").value = collection === "both" ? "tryout" : collection;
     $("bank-subject").value = "TIU";
     await loadBank();
   } catch (error) {

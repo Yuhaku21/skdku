@@ -32,7 +32,7 @@ module.exports = async function questionImageHandler(request, response) {
     const subject = url.searchParams.get("subject");
     const id = url.searchParams.get("id");
     const slot = url.searchParams.get("slot");
-    if (collection !== "tryout" || subject !== "TIU"
+    if (!Object.prototype.hasOwnProperty.call(QUESTION_IMAGE_KEYS, collection) || subject !== "TIU"
       || typeof id !== "string" || !/^[A-Za-z0-9._-]{1,80}$/.test(id)
       || !["question", "option-0", "option-1", "option-2", "option-3", "option-4"].includes(slot)) {
       sendJson(response, 400, { error: "Referensi gambar soal tidak valid." });

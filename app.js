@@ -178,6 +178,7 @@ let landingReviewCarouselPaused = false;
 let leaderboardRequestPromise = null;
 let scoreProgressRequestId = 0;
 let rankXpRequestId = 0;
+let homeLeaderboardRequestId = 0;
 let attendanceRequestId = 0;
 let sessionFinished = false;
 let activeAttemptId = null;
@@ -784,7 +785,7 @@ function showDashboard() {
   configureAccountAccess();
   renderHomeSummary();
   renderDailyAttendance();
-  renderHomeLeaderboardRank();
+  renderHomeLeaderboardRanks();
   renderRankXp();
   renderHistory();
   renderCatHistory();
@@ -942,18 +943,14 @@ async function renderRankXp() {
       Luminary: "bi-stars"
     };
     $("rank-xp-card").className = `rank-xp-card rank-${rankClass}`;
-    $("profile-rank-card").className = `rank-xp-card rank-${rankClass} profile-rank-card`;
     document.querySelectorAll(".rank-info-item").forEach((item) => {
       const isCurrentRank = item.dataset.rank === rank.name;
       item.classList.toggle("is-current", isCurrentRank);
       item.querySelector(".rank-info-current").classList.toggle("hidden", !isCurrentRank);
     });
     $("rank-xp-badge").innerHTML = `<i class="bi ${icons[rank.name]}" aria-hidden="true"></i>`;
-    $("profile-rank-badge").innerHTML = `<i class="bi ${icons[rank.name]}" aria-hidden="true"></i>`;
     $("rank-xp-title").innerHTML = `Rank <strong>${escapeHtml(rank.name)}</strong>`;
-    $("profile-rank-title").innerHTML = `Rank <strong>${escapeHtml(rank.name)}</strong>`;
     $("rank-xp-total").textContent = `Total XP: ${formatXp(result.totalXp)} XP`;
-    $("profile-rank-total").textContent = `Total EXP: ${formatXp(result.totalXp)} XP`;
     $("rank-xp-next-label").textContent = result.isMaxRank
       ? "MAX RANK · Luminary"
       : `Progress menuju ${nextRank.name}`;
@@ -970,9 +967,7 @@ async function renderRankXp() {
     if (requestId !== rankXpRequestId || email !== currentUser()) return;
     console.error("Tidak dapat memuat rank dan XP:", error);
     $("rank-xp-title").innerHTML = "Rank <strong>belum tersedia</strong>";
-    $("profile-rank-title").innerHTML = "Rank <strong>belum tersedia</strong>";
     $("rank-xp-total").textContent = error.message || "Rank dan XP tidak dapat dimuat.";
-    $("profile-rank-total").textContent = error.message || "Rank dan XP tidak dapat dimuat.";
     $("rank-xp-next-label").textContent = "Progres rank belum tersedia";
     $("rank-xp-progress-label").textContent = "— XP";
     $("rank-xp-remaining").textContent = "Coba muat ulang halaman.";
@@ -1201,66 +1196,75 @@ function getCatScoreMaximum(questionCount) {
   return questionCount === CAT_TOTAL_QUESTION_COUNT ? CAT_TOTAL_SCORE : 500;
 }
 
-function renderHomeLeaderboardRank() {
-  const position = $("home-rank-position");
-  const participants = $("home-rank-participants");
-  const message = $("home-rank-message");
-  const action = $("home-rank-action");
-  if (currentValidity() === "1-day") {
-    action.dataset.leaderboard = "rank";
-    action.innerHTML = 'Lihat leaderboard Rank XP <span aria-hidden="true">→</span>';
-    loadHomeLeaderboardRank(position, participants, message, "rank-xp");
-    return;
+async function renderHomeLeaderboardRanks() {
+  const requestId = ++homeLeaderboardRequestId;
+  const email = currentUser();
+  if (!email) return;
+  const catPosition = $("home-cat-rank-position");
+  const catParticipants = $("home-cat-rank-participants");
+  const catMessage = $("home-cat-rank-message");
+  const xpPosition = $("home-xp-rank-position");
+  const xpParticipants = $("home-xp-rank-participants");
+  const xpMessage = $("home-xp-rank-message");
+  const hasCatAccess = ["7-days", "forever"].includes(currentValidity());
+  if (hasCatAccess) {
+    catPosition.textContent = "Memuat...";
+    catParticipants.textContent = "Memuat jumlah peserta...";
+    catMessage.textContent = "Selesaikan simulasi CAT untuk masuk leaderboard.";
+    $("home-cat-rank-action").textContent = "Simulasi CAT →";
+  } else {
+    catPosition.textContent = "Terkunci";
+    catParticipants.textContent = "Fitur paket Tempur dan Victory";
+    catMessage.textContent = "Upgrade akun untuk mengikuti Simulasi CAT.";
+    $("home-cat-rank-action").textContent = "Lihat paket →";
   }
-  delete action.dataset.leaderboard;
-  const hasLeaderboardAccess = ["7-days", "forever"].includes(currentValidity());
-  if (!hasLeaderboardAccess) {
-    position.textContent = "Terkunci";
-    participants.textContent = "Fitur paket Tempur dan Victory";
-    message.textContent = "Selesaikan simulasi CAT untuk masuk leaderboard.";
-    action.innerHTML = 'Lihat paket <span aria-hidden="true">→</span>';
-    return;
-  }
-  action.innerHTML = 'Simulasi CAT <span aria-hidden="true">→</span>';
-  loadHomeLeaderboardRank(position, participants, message);
-}
-
-async function loadHomeLeaderboardRank(position, participants, message, ranking = "cat") {
-  position.textContent = "Memuat...";
-  participants.textContent = "Memuat jumlah peserta...";
-  const isRankXp = ranking === "rank-xp";
-  message.textContent = isRankXp
-    ? "Selesaikan tryout untuk mengumpulkan XP dan masuk leaderboard Rank XP."
-    : "Selesaikan simulasi CAT untuk masuk leaderboard.";
+  xpPosition.textContent = "Memuat...";
+  xpParticipants.textContent = "Memuat jumlah peserta...";
+  xpMessage.textContent = "Selesaikan tryout untuk mengumpulkan XP dan masuk leaderboard Rank XP.";
   try {
     const response = await fetch("/api/leaderboard", { cache: "no-store" });
     const result = await readApiJson(response);
-    const rankingData = isRankXp ? result && result.rankXpLeaderboard : result && result.leaderboard;
-    const rank = rankingData && rankingData.rank;
-    const participantCount = rankingData && rankingData.participantCount;
     if (!response.ok) throw new Error((result && result.error) || `Peringkat gagal dimuat (${response.status}).`);
-    if (!Number.isSafeInteger(participantCount) || participantCount < 0
-      || (rank !== null && (!Number.isSafeInteger(rank) || rank < 1 || rank > participantCount))) {
-      throw new Error("Data peringkat leaderboard dari server tidak valid.");
+    const rankings = [
+      { data: result && result.leaderboard, position: catPosition, participants: catParticipants, message: catMessage, type: "cat" },
+      { data: result && result.rankXpLeaderboard, position: xpPosition, participants: xpParticipants, message: xpMessage, type: "xp" }
+    ];
+    for (const ranking of rankings) {
+      const { rank, participantCount } = ranking.data || {};
+      if (!Number.isSafeInteger(participantCount) || participantCount < 0
+        || (rank !== null && (!Number.isSafeInteger(rank) || rank < 1 || rank > participantCount))) {
+        throw new Error("Data peringkat leaderboard dari server tidak valid.");
+      }
     }
-    position.textContent = rank === null ? "Belum masuk" : `#${rank}`;
-    participants.textContent = `dari ${participantCount} peserta${isRankXp ? " Rank XP" : ""}`;
-    message.textContent = rank === 1
-      ? isRankXp
-        ? "Kamu berada di peringkat 1 Rank XP. Selesaikan tryout lagi untuk menambah XP!"
-        : "Kamu berada di peringkat 1. Ikuti simulasi CAT lagi untuk memperbarui skor!"
-      : rank === null
-        ? isRankXp
-          ? "Selesaikan tryout untuk mendapatkan XP dan masuk peringkat."
-          : "Selesaikan simulasi CAT untuk mendapatkan peringkat."
-        : isRankXp
-          ? "Selesaikan tryout lagi untuk menambah XP dan mengejar peringkat 1."
-          : "Ikuti simulasi CAT lagi untuk memperbarui skor dan mengejar peringkat 1.";
+    if (requestId !== homeLeaderboardRequestId || email !== currentUser()) return;
+    for (const { data, position, participants, message, type } of rankings) {
+      if (type === "cat" && !hasCatAccess) continue;
+      const { rank, participantCount } = data;
+      position.textContent = rank === null ? "Belum masuk" : `#${rank}`;
+      participants.textContent = `dari ${participantCount} peserta${type === "xp" ? " Rank XP" : ""}`;
+      message.textContent = rank === 1
+        ? type === "xp"
+          ? "Kamu berada di peringkat 1 Rank XP. Selesaikan tryout lagi untuk menambah XP!"
+          : "Kamu berada di peringkat 1. Ikuti simulasi CAT lagi untuk memperbarui skor!"
+        : rank === null
+          ? type === "xp"
+            ? "Selesaikan tryout untuk mendapatkan XP dan masuk peringkat."
+            : "Selesaikan simulasi CAT untuk mendapatkan peringkat."
+          : type === "xp"
+            ? "Selesaikan tryout lagi untuk menambah XP dan mengejar peringkat 1."
+            : "Ikuti simulasi CAT lagi untuk memperbarui skor dan mengejar peringkat 1.";
+    }
   } catch (error) {
     console.error("Tidak dapat memuat peringkat pengguna:", error);
-    position.textContent = "—";
-    participants.textContent = "Peringkat belum tersedia";
-    message.textContent = error.message || "Data peringkat belum dapat dimuat. Coba lagi nanti.";
+    if (requestId !== homeLeaderboardRequestId || email !== currentUser()) return;
+    for (const [position, participants, message] of [
+      [catPosition, catParticipants, catMessage],
+      [xpPosition, xpParticipants, xpMessage]
+    ]) {
+      position.textContent = "—";
+      participants.textContent = "Peringkat belum tersedia";
+      message.textContent = error.message || "Data peringkat belum dapat dimuat. Coba lagi nanti.";
+    }
   }
 }
 
@@ -1321,7 +1325,6 @@ function showProfile() {
   $("profile-photo-message").textContent = "";
   $("profile-photo-message").classList.remove("success");
   renderProfilePhoto();
-  renderRankXp();
   syncHeader();
   showScreen("profile-view");
 }
@@ -2444,13 +2447,6 @@ async function loadCatQuestions() {
     if (!Array.isArray(questions) || questions.length < requiredCount) {
       throw new Error(`Bank soal ${test} harus memiliki sedikitnya ${requiredCount} soal.`);
     }
-    if (test === "TIU") {
-      banks[test] = questions.filter((question) =>
-        question.category !== "PENALARAN FIGURAL"
-        && !Array.isArray(question.figureSequence)
-        && !Array.isArray(question.figureOptions)
-      );
-    }
     banks[test] = takeUnseenFirst(
       banks[test],
       requiredCount,
@@ -2800,11 +2796,8 @@ function renderVerifiedTryout(grade, duplicate) {
   $("leaderboard-submit-message").textContent = grade.test === "CAT"
     ? "Skor CAT terbaru berhasil disimpan dan digunakan untuk leaderboard."
     : `Progres ${grade.test} berhasil disimpan. Peringkat dihitung dari simulasi CAT terbaru.`;
-  if (grade.test === "CAT") {
-    renderHomeLeaderboardRank();
-  } else {
-    renderScoreProgress();
-  }
+  if (grade.test === "CAT") renderScoreProgress();
+  renderHomeLeaderboardRanks();
   renderLeaderboard();
   renderRankXp();
   if (!duplicate) showRankUpDialog(grade.rankUp);
@@ -3186,15 +3179,15 @@ function initialize() {
     showPractice();
     openPracticeSubject(button.dataset.analysisPractice);
   });
-  $("home-rank-action").addEventListener("click", () => {
-    if ($("home-rank-action").dataset.leaderboard === "rank") {
-      showLanding(true);
-      selectLeaderboardTable("rank");
+  $("home-cat-rank-action").addEventListener("click", () => {
+    if (currentValidity() === "1-day") {
+      showPackageDetails("tempur");
       return;
     }
     showSimulation();
     $("cat-simulation-title").scrollIntoView({ behavior: "smooth", block: "center" });
   });
+  $("home-xp-rank-action").addEventListener("click", showPractice);
   $("practice-subject-picker").addEventListener("click", (event) => {
     const button = event.target.closest("[data-practice-subject]");
     if (button) openPracticeSubject(button.dataset.practiceSubject);

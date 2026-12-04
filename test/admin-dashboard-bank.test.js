@@ -42,17 +42,54 @@ function executeCommand(command) {
   }
   if (operation === "EVAL") {
     const keyCount = Number(args[1]);
-    const [key, imageKey] = args.slice(2, 2 + keyCount);
+    const keys = args.slice(2, 2 + keyCount);
     const [subject, questionsJson, imagesJson] = args.slice(2 + keyCount);
-    const hash = hashFor(key);
-    const existing = hash.has(subject) ? JSON.parse(hash.get(subject)) : [];
     const questions = JSON.parse(questionsJson);
-    const ids = new Set(existing.map((question) => question.id));
-    if (questions.some((question) => ids.has(question.id))) return -1;
-    hash.set(subject, JSON.stringify(existing.concat(questions)));
+    if (keyCount === 4) {
+      const images = JSON.parse(imagesJson);
+      const bankKeys = [keys[0], keys[2]];
+      const updates = [];
+      for (let index = 0; index < bankKeys.length; index += 1) {
+        const existing = hashFor(bankKeys[index]).has(subject)
+          ? JSON.parse(hashFor(bankKeys[index]).get(subject))
+          : [];
+        const savedQuestion = existing.find((item) => item.id === questions[0].id);
+        if (savedQuestion) {
+          try {
+            assert.deepEqual(savedQuestion, questions[0]);
+            for (const [field, image] of Object.entries(images)) {
+              assert.equal(hashFor(keys[index * 2 + 1]).get(field), image);
+            }
+          } catch {
+            return -2;
+          }
+        } else {
+          updates.push({ key: bankKeys[index], imageKey: keys[index * 2 + 1], existing });
+        }
+      }
+      for (const update of updates) {
+        hashFor(update.key).set(subject, JSON.stringify(update.existing.concat(questions)));
+        for (const [field, image] of Object.entries(images)) {
+          hashFor(update.imageKey).set(field, image);
+        }
+      }
+      return questions.length;
+    }
+    const bankKeys = [keys[0]];
+    const existingBanks = bankKeys.map((key) => {
+      const hash = hashFor(key);
+      return hash.has(subject) ? JSON.parse(hash.get(subject)) : [];
+    });
+    if (existingBanks.some((existing) => {
+      const ids = new Set(existing.map((question) => question.id));
+      return questions.some((question) => ids.has(question.id));
+    })) return -1;
+    bankKeys.forEach((key, index) => {
+      hashFor(key).set(subject, JSON.stringify(existingBanks[index].concat(questions)));
+    });
     if (imagesJson) {
       for (const [field, image] of Object.entries(JSON.parse(imagesJson))) {
-        hashFor(imageKey).set(field, image);
+        hashFor(keys[1]).set(field, image);
       }
     }
     return questions.length;
@@ -264,7 +301,7 @@ test("CAT imports can be referenced by a new CAT attempt", async () => {
   assert.equal(started.body.success, true);
 });
 
-test("bank upload rejects invalid difficulty and CAT figural questions", async () => {
+test("bank upload rejects invalid difficulty and accepts CAT figural questions", async () => {
   const invalidDifficulty = await callHandler(questionBankHandler, "POST", {
     collection: "tryout",
     subject: "TWK",
@@ -277,15 +314,15 @@ test("bank upload rejects invalid difficulty and CAT figural questions", async (
     figureSequence: ["circle", "square"],
     figureOptions: [["circle"], ["square"], ["triangle"], ["diamond"], ["star"]]
   });
-  const invalidCat = await callHandler(questionBankHandler, "POST", {
+  const catImport = await callHandler(questionBankHandler, "POST", {
     collection: "cat",
     subject: "TIU",
     questions: [figural]
   });
-  assert.equal(invalidCat.status, 400);
+  assert.equal(catImport.status, 201);
 });
 
-test("admin figural import stores question and option images for authenticated tryout users", async () => {
+test("admin figural imports can add one question to both regular and CAT sessions", async () => {
   const webp = Buffer.from([82, 73, 70, 70, 0, 0, 0, 0, 87, 69, 66, 80]).toString("base64");
   const image = { mimeType: "image/webp", data: webp };
   const result = await callHandler(questionBankHandler, "POST", {
@@ -337,6 +374,68 @@ test("admin figural import stores question and option images for authenticated t
   assert.equal(imageResponse.status, 200);
   assert.equal(imageResponse.headers["Content-Type"], "image/webp");
   assert.equal(Buffer.from(imageResponse.body).toString("base64"), webp);
+
+  const catImport = await callHandler(questionBankHandler, "POST", {
+    action: "import-figural",
+    collection: "both",
+    subject: "TIU",
+    question: {
+      id: "figural-image-001",
+      difficulty: "menengah",
+      question: "Pilih gambar yang melanjutkan pola.",
+      options: ["A", "B", "C", "D", "E"],
+      answer: 2,
+      explanation: "Bentuk berputar 90 derajat searah jarum jam."
+    },
+    images: { question: image, options: Array(5).fill(image) }
+  });
+  assert.equal(catImport.status, 201);
+  assert.equal(catImport.body.collection, "both");
+
+  const regularBank = await callHandler(
+    questionBankHandler,
+    "GET",
+    undefined,
+    USER_TOKEN,
+    "/api/question-bank?collection=tryout&subject=TIU"
+  );
+  const regularCatQuestion = regularBank.body.questions.find((item) => item.id === "figural-image-001");
+  assert.match(regularCatQuestion.questionImage, /collection=tryout/);
+
+  const catBank = await callHandler(
+    questionBankHandler,
+    "GET",
+    undefined,
+    USER_TOKEN,
+    "/api/question-bank?collection=cat&subject=TIU"
+  );
+  const catQuestion = catBank.body.questions.find((item) => item.id === "figural-image-001");
+  assert.match(catQuestion.questionImage, /collection=cat/);
+  assert.equal(catQuestion.optionImages.length, 5);
+
+  const catImageResponse = await callRawHandler(
+    questionImageHandler,
+    "GET",
+    USER_TOKEN,
+    "/api/question-image?collection=cat&subject=TIU&id=figural-image-001&slot=question"
+  );
+  assert.equal(catImageResponse.status, 200);
+  assert.equal(Buffer.from(catImageResponse.body).toString("base64"), webp);
+
+  const catReferences = [
+    ...QUESTION_BANKS.TWK.slice(0, 30).map((question) => ({ id: question.id, test: "TWK" })),
+    ...QUESTION_BANKS.TIU.filter((question) => question.category !== "PENALARAN FIGURAL"
+      && !question.figureSequence && !question.figureOptions).slice(0, 34)
+      .map((question) => ({ id: question.id, test: "TIU" })),
+    { id: "figural-image-001", test: "TIU" },
+    ...QUESTION_BANKS.TKP.slice(0, 45).map((question) => ({ id: question.id, test: "TKP" }))
+  ];
+  const catAttempt = await callHandler(tryoutHandler, "POST", {
+    action: "start",
+    test: "CAT",
+    questions: catReferences
+  }, USER_TOKEN);
+  assert.equal(catAttempt.status, 200);
 
   const unauthenticated = await callRawHandler(
     questionImageHandler,

@@ -93,9 +93,16 @@
           <div class="admin-users-heading">
             <div><span class="section-kicker">SOAL BERGAMBAR</span><h2>Tambahkan satu soal TIU figural</h2></div>
           </div>
-          <p class="muted">Isi teks soal dan penjelasan, lalu unggah satu gambar soal dan lima gambar opsi. Gambar akan dikompres ke WebP sebelum disimpan.</p>
+          <p class="muted">Isi teks soal dan penjelasan, pilih tujuan bank, lalu unggah satu gambar soal dan lima gambar opsi. Gambar akan dikompres ke WebP sebelum disimpan.</p>
           <form id="figural-question-form">
             <div class="figural-question-fields">
+              <label for="figural-question-collection">Tujuan bank
+                <select id="figural-question-collection" class="form-input" required>
+                  <option value="both">Tryout reguler dan Simulasi CAT</option>
+                  <option value="tryout">Tryout reguler</option>
+                  <option value="cat">Simulasi CAT</option>
+                </select>
+              </label>
               <label for="figural-question-id">ID soal
                 <input id="figural-question-id" class="form-input" maxlength="80" pattern="[A-Za-z0-9._\-]+" placeholder="tiu-fig-001" required />
               </label>

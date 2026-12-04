@@ -153,11 +153,6 @@ async function buildAttemptQuestions(test, submittedQuestions, difficulty = null
       throw inputError("Soal tryout tidak ditemukan atau label kesulitannya tidak sesuai.");
     }
     difficultyCounts[question.difficulty] += 1;
-    if (test === "CAT" && reference.test === "TIU"
-      && (question.category === "PENALARAN FIGURAL"
-        || Array.isArray(question.figureSequence) || Array.isArray(question.figureOptions))) {
-      throw inputError("Soal figural tidak termasuk simulasi CAT.");
-    }
     counts[reference.test] += 1;
     return {
       id: reference.id,

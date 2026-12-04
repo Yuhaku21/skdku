@@ -397,15 +397,27 @@
               <ul id="rank-xp-history"><li class="empty-state">Memuat riwayat XP...</li></ul>
             </details>
           </section>
-          <section class="home-rank-card" id="home-rank-card" aria-labelledby="home-rank-title">
-            <span class="home-rank-icon" aria-hidden="true"><i class="bi bi-trophy-fill"></i></span>
-            <div class="home-rank-copy">
-              <span class="section-kicker">PERINGKAT LEADERBOARD</span>
-              <h2 id="home-rank-title">Rank kamu saat ini <strong id="home-rank-position">Memuat...</strong></h2>
-              <p id="home-rank-participants">Memuat jumlah peserta...</p>
-              <p class="home-rank-message" id="home-rank-message">Selesaikan simulasi CAT untuk masuk leaderboard.</p>
-              <button class="button button-outline" id="home-rank-action" type="button">Simulasi CAT <span aria-hidden="true">→</span></button>
-            </div>
+          <section class="home-rank-grid" aria-label="Peringkat leaderboard akun">
+            <article class="home-rank-card" id="home-cat-rank-card" aria-labelledby="home-cat-rank-title">
+              <span class="home-rank-icon" aria-hidden="true"><i class="bi bi-trophy-fill"></i></span>
+              <div class="home-rank-copy">
+                <span class="section-kicker">LEADERBOARD SIMULASI CAT</span>
+                <h2 id="home-cat-rank-title">Rank kamu saat ini <strong id="home-cat-rank-position">Memuat...</strong></h2>
+                <p id="home-cat-rank-participants">Memuat jumlah peserta...</p>
+                <p class="home-rank-message" id="home-cat-rank-message">Memuat peringkat CAT...</p>
+                <button class="button button-outline" id="home-cat-rank-action" type="button">Simulasi CAT <span aria-hidden="true">→</span></button>
+              </div>
+            </article>
+            <article class="home-rank-card" id="home-xp-rank-card" aria-labelledby="home-xp-rank-title">
+              <span class="home-rank-icon home-xp-rank-icon" aria-hidden="true"><i class="bi bi-award-fill"></i></span>
+              <div class="home-rank-copy">
+                <span class="section-kicker">LEADERBOARD RANK XP</span>
+                <h2 id="home-xp-rank-title">Rank XP kamu saat ini <strong id="home-xp-rank-position">Memuat...</strong></h2>
+                <p id="home-xp-rank-participants">Memuat jumlah peserta...</p>
+                <p class="home-rank-message" id="home-xp-rank-message">Memuat peringkat Rank XP...</p>
+                <button class="button button-outline" id="home-xp-rank-action" type="button">Mulai tryout <span aria-hidden="true">→</span></button>
+              </div>
+            </article>
           </section>
           <section class="cat-history-card hidden" id="cat-history-card" aria-labelledby="cat-history-title">
             <div class="section-heading compact">
@@ -591,16 +603,6 @@
             <h1>Profil</h1>
             <p class="muted">Atur nama dan foto yang tampil di akunmu.</p>
           </div>
-          <section class="rank-xp-card rank-rookie profile-rank-card" id="profile-rank-card" aria-labelledby="profile-rank-title">
-            <div class="rank-xp-heading">
-              <span class="rank-xp-badge" id="profile-rank-badge" aria-hidden="true"><i class="bi bi-award"></i></span>
-              <div class="rank-xp-identity">
-                <span class="section-kicker">RANK EXPERIENCE POINTS (EXP)</span>
-                <h2 id="profile-rank-title">Rank <strong>Memuat...</strong></h2>
-                <p id="profile-rank-total">Memuat total XP...</p>
-              </div>
-            </div>
-          </section>
           <div class="profile-settings-card">
             <div class="profile-photo-settings">
               <span class="profile-avatar profile-page-avatar" id="profile-page-avatar">
