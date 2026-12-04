@@ -496,7 +496,7 @@ test("leaderboard rejects client-submitted scores", async () => {
   assert.equal(response.body.error, "Metode tidak diizinkan.");
 });
 
-test("leaderboard returns the five highest active users by XP", async () => {
+test("leaderboard returns the five highest users by XP, including expired accounts", async () => {
   const users = hashFor("ruangskd:users");
   const totals = hashFor("ruangskd:xp:totals");
   const now = Date.now();
@@ -518,21 +518,21 @@ test("leaderboard returns the five highest active users by XP", async () => {
   const response = await callHandler(leaderboardHandler, "GET");
   assert.equal(response.status, 200);
   assert.deepEqual(response.body.rankLeaderboard.map((user) => user.username), [
+    "Expired Player",
     "XP Tester",
     "Grand Master",
     "Elite Player",
-    "Achiever Player",
-    "Scholar Player"
+    "Achiever Player"
   ]);
   assert.equal(response.body.rankLeaderboard[0].rank, "Luminary");
-  assert.equal(response.body.rankLeaderboard[0].totalXp, 20000);
-  assert.deepEqual(response.body.rankXpLeaderboard, { rank: 1, participantCount: 6 });
+  assert.equal(response.body.rankLeaderboard[0].totalXp, 25000);
+  assert.deepEqual(response.body.rankXpLeaderboard, { rank: 2, participantCount: 7 });
 });
 
-test("active Starter accounts appear in the XP leaderboard with their rank position", async () => {
+test("expired Starter accounts remain in the XP leaderboard with their name and points", async () => {
   const users = hashFor("ruangskd:users");
   const totals = hashFor("ruangskd:xp:totals");
-  const expiresAt = Date.now() + 60 * 60 * 1000;
+  const expiresAt = Date.now() - 60 * 60 * 1000;
   users.set(EMAIL, JSON.stringify({
     name: "Starter Tester",
     validity: "1-day",
@@ -555,11 +555,12 @@ test("active Starter accounts appear in the XP leaderboard with their rank posit
 
   const response = await callHandler(leaderboardHandler, "GET");
   assert.equal(response.status, 200);
-  assert.deepEqual(response.body.rankXpLeaderboard, { rank: 2, participantCount: 2 });
+  assert.deepEqual(response.body.rankXpLeaderboard, { rank: null, participantCount: 2 });
   assert.deepEqual(response.body.rankLeaderboard.map((user) => user.username), [
     "Top Player",
     "Starter Tester"
   ]);
   assert.equal(response.body.rankLeaderboard[1].rank, "Explorer");
+  assert.equal(response.body.rankLeaderboard[1].totalXp, 500);
   assert.equal(response.body.leaderboard.rank, null);
 });

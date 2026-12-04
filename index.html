@@ -236,7 +236,7 @@
             </div>
             <section class="leaderboard-table rank-leaderboard-table" id="rank-leaderboard-table" tabindex="-1" aria-labelledby="rank-leaderboard-title" hidden>
               <div class="landing-section-heading">
-                <div><span class="section-kicker">PERINGKAT EXPERIENCE POINTS</span><h2 id="rank-leaderboard-title">Top 5 Rank XP</h2><p class="muted">Diurutkan dari total XP tertinggi. Hanya akun aktif yang memiliki XP ditampilkan.</p></div>
+                <div><span class="section-kicker">PERINGKAT EXPERIENCE POINTS</span><h2 id="rank-leaderboard-title">Top 5 Rank XP</h2><p class="muted">Diurutkan dari total XP tertinggi. Nama dan XP tetap tercatat meskipun masa akun berakhir.</p></div>
                 <span class="leaderboard-badge rank-leaderboard-badge">RANK TERTINGGI</span>
               </div>
               <p class="form-message" id="rank-leaderboard-message" aria-live="polite"></p>
@@ -347,6 +347,13 @@
               <p class="muted">Pantau progres dan lanjutkan persiapan SKD-mu.</p>
             </div>
           </div>
+          <section class="analysis-locked hidden" id="expired-starter-notice" aria-labelledby="expired-starter-notice-title">
+            <span class="analysis-lock-icon" aria-hidden="true"><i class="bi bi-lock-fill"></i></span>
+            <span class="section-kicker">MASA STARTER BERAKHIR</span>
+            <h2 id="expired-starter-notice-title">Fitur akun terkunci</h2>
+            <p>Upgrade akun untuk membuka kembali latihan, simulasi CAT, dan analisis.</p>
+            <button class="button button-primary upgrade-account-button" type="button">Upgrade akun <span aria-hidden="true">→</span></button>
+          </section>
           <section class="home-summary-grid" aria-label="Ringkasan aktivitas belajar">
             <article class="home-summary-card">
               <span class="section-kicker">AKTIVITAS TRYOUT</span>
@@ -477,6 +484,13 @@
             <span class="section-kicker">RUANG LATIHAN</span>
             <p class="muted">Pilih materi tryout atau lanjutkan belajar bertahap.</p>
           </div>
+          <section class="analysis-locked hidden" id="practice-expired-gate" aria-labelledby="practice-expired-title">
+            <span class="analysis-lock-icon" aria-hidden="true"><i class="bi bi-lock-fill"></i></span>
+            <span class="section-kicker">MASA STARTER BERAKHIR</span>
+            <h2 id="practice-expired-title">Fitur latihan terkunci</h2>
+            <p>Upgrade akun untuk melanjutkan latihan tryout dan materi belajar.</p>
+            <button class="button button-primary upgrade-account-button" type="button">Upgrade akun <span aria-hidden="true">→</span></button>
+          </section>
           <div class="practice-learning-gate" id="practice-learning-gate">
             <div class="practice-learning-content" id="practice-learning-content">
               <div class="practice-learning-heading">
@@ -506,7 +520,7 @@
               </div>
             </div>
           </div>
-          <div class="dashboard-grid practice-tryout-grid">
+          <div class="dashboard-grid practice-tryout-grid" id="practice-tryout-grid">
             <div class="level-card">
               <div class="section-heading">
                 <div><span class="section-kicker">01 / PILIH JENIS TES</span><h2>Pilih materi tryout</h2></div>

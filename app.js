@@ -2,6 +2,7 @@ const STORAGE = {
   currentUser: "ruangskd.currentUser",
   currentName: "ruangskd.currentName",
   currentValidity: "ruangskd.currentValidity",
+  currentExpiresAt: "ruangskd.currentExpiresAt",
   profilePhotoId: "ruangskd.profilePhotoId",
   starterWelcomeDismissed: "ruangskd.starterWelcomeDismissed",
   completedTests: "ruangskd.completedTests",
@@ -328,6 +329,18 @@ function currentValidity() {
   return localStorage.getItem(STORAGE.currentValidity);
 }
 
+function currentExpiresAt() {
+  const expiresAt = localStorage.getItem(STORAGE.currentExpiresAt);
+  if (expiresAt === null) return null;
+  const parsed = Number(expiresAt);
+  return Number.isSafeInteger(parsed) ? parsed : null;
+}
+
+function isStarterExpired() {
+  const expiresAt = currentExpiresAt();
+  return currentValidity() === "1-day" && expiresAt !== null && expiresAt <= Date.now();
+}
+
 function getCompletedTestTypes(email = currentUser()) {
   const stored = readStored(STORAGE.completedTests, {});
   const completed = new Set(
@@ -375,6 +388,12 @@ function updateSessionOptions() {
   const validity = currentValidity();
   const canSelectDifficulty = ["1-day", "forever"].includes(validity);
   const config = getCurrentSessionConfig();
+  if (isStarterExpired()) {
+    $("session-limit-pill").textContent = "Akun Starter telah berakhir";
+    $("source-note").textContent = "Upgrade akun untuk membuka kembali fitur latihan.";
+    $("start-button").disabled = true;
+    return;
+  }
   if (!config) {
     $("session-limit-pill").textContent = canSelectDifficulty
       ? "Pilih tingkat kesulitan"
@@ -406,10 +425,17 @@ function updateSessionOptions() {
 
 function configureAccountAccess() {
   const validity = currentValidity();
-  const difficultyAccess = ["1-day", "forever"].includes(validity);
+  const expiredStarter = isStarterExpired();
+  const difficultyAccess = !expiredStarter && ["1-day", "forever"].includes(validity);
   const catAccess = ["7-days", "forever"].includes(validity);
   $("cat-simulation-start").classList.toggle("hidden", !catAccess);
   $("cat-simulation-locked").classList.toggle("hidden", catAccess);
+  $("cat-simulation-locked").querySelector("span").textContent = expiredStarter
+    ? "Masa akses Starter telah berakhir. Upgrade akun untuk membuka simulasi CAT."
+    : "Simulasi CAT dan leaderboard tersedia untuk paket Tempur dan Victory.";
+  $("cat-simulation-locked").querySelector(".upgrade-account-button").innerHTML = expiredStarter
+    ? 'Upgrade akun <span aria-hidden="true">→</span>'
+    : 'Lihat pilihan paket <span aria-hidden="true">→</span>';
   $("ebook-card").classList.toggle("hidden", !["7-days", "forever"].includes(validity));
   $("difficulty-section").classList.toggle("hidden", !difficultyAccess);
   $("difficulty-options").querySelectorAll("[data-difficulty]").forEach((button) => {
@@ -701,6 +727,7 @@ async function logoutUser() {
     localStorage.removeItem(STORAGE.currentUser);
     localStorage.removeItem(STORAGE.currentName);
     localStorage.removeItem(STORAGE.currentValidity);
+    localStorage.removeItem(STORAGE.currentExpiresAt);
     localStorage.removeItem(STORAGE.profilePhotoId);
     syncHeader();
     showLanding();
@@ -712,22 +739,30 @@ function clearAccountExpiryTimer() {
   accountExpiryTimer = null;
 }
 
-function scheduleAccountExpiry(expiresAt) {
+function scheduleAccountExpiry(expiresAt, validity) {
   clearAccountExpiryTimer();
   if (!Number.isSafeInteger(expiresAt)) return;
   const remaining = expiresAt - Date.now();
   accountExpiryTimer = setTimeout(() => {
     if (Date.now() < expiresAt) {
-      scheduleAccountExpiry(expiresAt);
+      scheduleAccountExpiry(expiresAt, validity);
       return;
     }
     clearAccountExpiryTimer();
+    if (validity === "1-day" && currentUser()) {
+      clearInterval(timerId);
+      timerId = null;
+      sessionFinished = true;
+      showDashboard();
+      return;
+    }
     clearInterval(timerId);
     timerId = null;
     sessionFinished = true;
     localStorage.removeItem(STORAGE.currentUser);
     localStorage.removeItem(STORAGE.currentName);
     localStorage.removeItem(STORAGE.currentValidity);
+    localStorage.removeItem(STORAGE.currentExpiresAt);
     localStorage.removeItem(STORAGE.profilePhotoId);
     syncHeader();
     showScreen("auth-view");
@@ -759,14 +794,7 @@ async function handleAuth(event) {
     if (!response.ok || !result.user || result.user.role !== "user") {
       throw new Error(result.error || "Email atau password tidak sesuai.");
     }
-    localStorage.setItem(STORAGE.currentUser, result.user.email);
-    localStorage.setItem(STORAGE.currentName, result.user.name);
-    localStorage.setItem(STORAGE.currentValidity, result.user.validity);
-    if (result.user.profilePhotoId) localStorage.setItem(STORAGE.profilePhotoId, result.user.profilePhotoId);
-    else localStorage.removeItem(STORAGE.profilePhotoId);
-    scheduleAccountExpiry(result.user.expiresAt);
-    syncHeader();
-    showDashboard();
+    startUserSession(result.user);
   } catch (error) {
     message.textContent = error.message || "Login tidak dapat diproses saat ini.";
   } finally {
@@ -779,6 +807,7 @@ function showDashboard() {
     showLanding();
     return;
   }
+  $("expired-starter-notice").classList.toggle("hidden", !isStarterExpired());
   $("welcome-title").textContent = `Siap latihan hari ini, ${currentUserName().split(" ")[0]}?`;
   renderProfilePhoto();
   syncHeader();
@@ -1051,8 +1080,21 @@ function recordActivityQuestions(activity, subject, answeredCount, email = curre
 
 function renderAnalysis() {
   const hasAnalysisAccess = currentValidity() === "forever";
+  const expiredStarter = isStarterExpired();
   $("analysis-locked").classList.toggle("hidden", hasAnalysisAccess);
   $("analysis-content").classList.toggle("hidden", !hasAnalysisAccess);
+  $("analysis-locked-title").textContent = expiredStarter
+    ? "Masa akun Starter telah berakhir"
+    : "Buka kunci Analisis Belajar";
+  $("analysis-locked").querySelector(".section-kicker").textContent = expiredStarter
+    ? "MASA STARTER BERAKHIR"
+    : "FITUR PAKET VICTORY";
+  $("analysis-locked").querySelector("p").textContent = expiredStarter
+    ? "Upgrade akun untuk membuka fitur latihan, simulasi CAT, dan analisis."
+    : "Analisis progres latihan tersedia dengan paket Victory.";
+  $("analysis-unlock-button").innerHTML = expiredStarter
+    ? 'Upgrade akun <span aria-hidden="true">→</span>'
+    : 'Buka kunci <span aria-hidden="true">→</span>';
   if (!hasAnalysisAccess) return;
 
   const totals = getStudyTotals();
@@ -1295,6 +1337,14 @@ function configurePracticeLearningAccess() {
 function showPractice() {
   if (!currentUser()) {
     showLogin();
+    return;
+  }
+  const expiredStarter = isStarterExpired();
+  $("practice-expired-gate").classList.toggle("hidden", !expiredStarter);
+  $("practice-learning-gate").classList.toggle("hidden", expiredStarter);
+  $("practice-tryout-grid").classList.toggle("hidden", expiredStarter);
+  if (expiredStarter) {
+    showScreen("practice-view");
     return;
   }
   configurePracticeLearningAccess();
@@ -1728,7 +1778,7 @@ function setStarterAuthMode(mode) {
   $("starter-auth-title").textContent = isRegister ? "Buat akun Starter" : "Masuk ke Starter";
   $("starter-auth-description").textContent = isRegister
     ? "Akses latihan selama 1 hari dengan 10 soal per sesi."
-    : "Masuk dengan akun Starter yang masih berlaku.";
+    : "Masuk dengan akun Starter. Akun yang sudah berakhir tetap bisa login untuk upgrade.";
   window.turnstileCaptcha.render(isRegister ? $("starter-register-form") : $("starter-login-form"));
   if (isRegister) $("starter-register-name").focus();
   else $("starter-login-email").focus();
@@ -1756,9 +1806,14 @@ function startUserSession(user) {
   localStorage.setItem(STORAGE.currentUser, user.email);
   localStorage.setItem(STORAGE.currentName, user.name);
   localStorage.setItem(STORAGE.currentValidity, user.validity);
+  if (Number.isSafeInteger(user.expiresAt)) {
+    localStorage.setItem(STORAGE.currentExpiresAt, String(user.expiresAt));
+  } else {
+    localStorage.removeItem(STORAGE.currentExpiresAt);
+  }
   if (user.profilePhotoId) localStorage.setItem(STORAGE.profilePhotoId, user.profilePhotoId);
   else localStorage.removeItem(STORAGE.profilePhotoId);
-  scheduleAccountExpiry(user.expiresAt);
+  scheduleAccountExpiry(user.expiresAt, user.validity);
   syncHeader();
   showDashboard();
 }
@@ -2503,6 +2558,10 @@ async function createTryoutAttempt(test, questions, difficultyName = null) {
 }
 
 async function beginQuiz() {
+  if (isStarterExpired()) {
+    showUpgradeOptions();
+    return;
+  }
   const difficulty = getCurrentSessionConfig();
   if (!difficulty) {
     showToast(currentValidity() === "forever"
@@ -2531,6 +2590,10 @@ async function beginQuiz() {
 }
 
 async function beginCatSimulation() {
+  if (isStarterExpired()) {
+    showUpgradeOptions();
+    return;
+  }
   if (!["7-days", "forever"].includes(currentValidity())) {
     showToast("Simulasi CAT hanya tersedia untuk paket Tempur dan Victory.");
     return;
@@ -3024,6 +3087,7 @@ async function restoreUserSession() {
       localStorage.removeItem(STORAGE.currentUser);
       localStorage.removeItem(STORAGE.currentName);
       localStorage.removeItem(STORAGE.currentValidity);
+      localStorage.removeItem(STORAGE.currentExpiresAt);
       localStorage.removeItem(STORAGE.profilePhotoId);
       syncHeader();
       if (hadPreviousSession) {
@@ -3043,6 +3107,7 @@ async function restoreUserSession() {
     localStorage.removeItem(STORAGE.currentUser);
     localStorage.removeItem(STORAGE.currentName);
     localStorage.removeItem(STORAGE.currentValidity);
+    localStorage.removeItem(STORAGE.currentExpiresAt);
     localStorage.removeItem(STORAGE.profilePhotoId);
     syncHeader();
     showLogin();
@@ -3172,7 +3237,10 @@ function initialize() {
     };
     if (actions[button.dataset.navScreen]) actions[button.dataset.navScreen]();
   });
-  $("analysis-unlock-button").addEventListener("click", () => showPackageDetails("victory"));
+  $("analysis-unlock-button").addEventListener("click", () => {
+    if (isStarterExpired()) showUpgradeOptions();
+    else showPackageDetails("victory");
+  });
   $("analysis-content").addEventListener("click", (event) => {
     const button = event.target.closest("[data-analysis-practice]");
     if (!button) return;
@@ -3180,6 +3248,10 @@ function initialize() {
     openPracticeSubject(button.dataset.analysisPractice);
   });
   $("home-cat-rank-action").addEventListener("click", () => {
+    if (isStarterExpired()) {
+      showUpgradeOptions();
+      return;
+    }
     if (currentValidity() === "1-day") {
       showPackageDetails("tempur");
       return;

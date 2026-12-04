@@ -108,7 +108,6 @@ async function getRankLeaderboard(currentEmail = null) {
     accounts.set(storedAccounts[index], account);
   }
 
-  const now = Date.now();
   const users = [];
   for (let index = 0; index < storedTotals.length; index += 2) {
     const email = storedTotals[index];
@@ -119,7 +118,6 @@ async function getRankLeaderboard(currentEmail = null) {
     }
     if (!account || totalXp === 0) continue;
     const expiresAt = account.expiresAt;
-    if (Number.isSafeInteger(expiresAt) && expiresAt <= now) continue;
     if (expiresAt !== null && expiresAt !== undefined && !Number.isSafeInteger(expiresAt)) {
       throw new Error("Masa berlaku akun leaderboard tidak valid.");
     }

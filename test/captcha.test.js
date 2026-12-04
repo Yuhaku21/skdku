@@ -3,6 +3,7 @@ const crypto = require("node:crypto");
 const { afterEach, beforeEach, test } = require("node:test");
 const authHandler = require("../api/auth");
 const publicConfigHandler = require("../api/public-config");
+const tryoutHandler = require("../api/tryout");
 
 const ADMIN_TOKEN = crypto.randomBytes(32).toString("base64url");
 const ADMIN_SESSION_KEY = `ruangskd:session:${crypto.createHash("sha256").update(ADMIN_TOKEN).digest("hex")}`;
@@ -308,6 +309,54 @@ test("User and Starter login require a valid CAPTCHA", async () => {
   });
   assert.equal(starterLogin.status, 200);
   assert.deepEqual(verifiedTokens, ["user-login-token", "starter-login-token"]);
+});
+
+test("expired Starter accounts can log in and restore their session", async () => {
+  const email = "expired-starter@example.com";
+  const password = addAccount(email, "1-day");
+  const users = hashFor("ruangskd:users");
+  const account = JSON.parse(users.get(email));
+  account.expiresAt = Date.now() - 1000;
+  users.set(email, JSON.stringify(account));
+
+  const login = await callAuth({
+    action: "starter-login",
+    email,
+    password,
+    captchaToken: "expired-starter-token"
+  });
+  assert.equal(login.status, 200);
+  assert.equal(login.body.user.validity, "1-day");
+  assert.equal(login.body.user.expiresAt, account.expiresAt);
+
+  const standardLogin = await callAuth({
+    action: "user-login",
+    email,
+    password,
+    captchaToken: "expired-starter-standard-token"
+  });
+  assert.equal(standardLogin.status, 200);
+
+  const token = login.headers["Set-Cookie"].match(/^ruangskd_session=([^;]+)/)[1];
+  const sessionKey = `ruangskd:session:${crypto.createHash("sha256").update(token).digest("hex")}`;
+  assert.ok(JSON.parse(redis.strings.get(sessionKey)).sessionExpiresAt > Date.now());
+  const restored = await callAuthGet(token);
+  assert.equal(restored.status, 200);
+  assert.equal(restored.body.user.validity, "1-day");
+  assert.equal(restored.body.user.expiresAt, account.expiresAt);
+
+  const tryoutResponse = createResponse();
+  await tryoutHandler({
+    method: "POST",
+    headers: {
+      cookie: `ruangskd_session=${token}`,
+      "content-type": "application/json"
+    },
+    body: { action: "seen" },
+    socket: {}
+  }, tryoutResponse);
+  assert.equal(tryoutResponse.statusCode, 403);
+  assert.equal(JSON.parse(tryoutResponse.body).error, "Masa berlaku akun sudah habis.");
 });
 
 test("Admin login requires a valid CAPTCHA", async () => {

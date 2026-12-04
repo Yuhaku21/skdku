@@ -55,6 +55,7 @@ async function getAuthenticatedUser(request, response) {
     expiresAt,
     profilePhotoId: account.profilePhotoUploadedAt ? profilePhotoId : null
   };
+  delete user.sessionExpiresAt;
   const sessionExpiresAt = session.expiresAt === undefined ? null : session.expiresAt;
   if (session.name !== user.name || session.validity !== validity || sessionExpiresAt !== expiresAt) {
     await createSession(request, response, user);
@@ -133,7 +134,11 @@ async function loginUser(request, response, payload) {
     return;
   }
   const expiresAt = account.expiresAt === undefined ? null : account.expiresAt;
-  if (expiresAt !== null && (!Number.isSafeInteger(expiresAt) || expiresAt <= Date.now())) {
+  const expiredStarterAccount = getAccountValidity(account) === "1-day"
+    && Number.isSafeInteger(expiresAt)
+    && expiresAt <= Date.now();
+  if (expiresAt !== null && (!Number.isSafeInteger(expiresAt)
+    || (expiresAt <= Date.now() && !expiredStarterAccount))) {
     sendJson(response, 403, { error: "Masa berlaku akun sudah habis. Hubungi admin." });
     return;
   }
